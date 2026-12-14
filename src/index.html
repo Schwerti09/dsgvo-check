@@ -17,13 +17,17 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DSGVO-Schnellcheck","url":"{{SITE}}/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"de","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <script type="application/json" id="cfg">{{CONFIG}}</script>
 <script src="/app.js?v={{VERSION}}" defer></script>
+<script src="/fx.js?v={{VERSION}}" defer></script>
 </head>
 <body>
 <a class="skip" href="#inhalt">Zum Inhalt springen</a>
 {{HEADER}}
 <main class="in" id="inhalt">
   <div class="print-only" id="print-head"></div>
-  <h1>Was lädt deine Website, bevor jemand zustimmt?</h1>
+  <div class="orb" aria-hidden="true"><i class="r1"></i><i class="r2"></i><i class="r3"></i><i class="sweep"></i><i class="core"></i>
+    <span class="tag a">google-analytics.com</span><span class="tag b">connect.facebook.net</span><span class="tag c">fonts.googleapis.com</span><span class="tag d ok">nach Einwilligung ✓</span></div>
+  <p class="pill"><span class="dot" aria-hidden="true"></span>Live-Scan im echten Browser</p>
+  <h1>Was lädt deine Website, <span class="glow">bevor jemand zustimmt?</span></h1>
   <p class="lede">Wir öffnen deine Seite wie ein neuer Besucher in einem echten Browser, klicken „Ablehnen“ und „Akzeptieren“ und protokollieren jede Anfrage. Dann lesen wir Impressum und Datenschutzerklärung und gleichen sie mit dem Gemessenen ab.</p>
 
   <form class="check" id="f" action="/" method="get">
@@ -35,6 +39,13 @@
     <label><input type="checkbox" id="fresh"> Neu messen, auch wenn es ein Ergebnis von eben gibt</label>
     <a href="/?demo">Beispielbericht ansehen</a>
   </div>
+
+  <ul class="stats" aria-label="Der Check in Zahlen">
+    <li class="stat"><b data-count="{{SERVICE_COUNT}}">{{SERVICE_COUNT}}</b><span>Dienste erkannt</span></li>
+    <li class="stat"><b>3</b><span>Messphasen</span></li>
+    <li class="stat"><b>0</b><span>Cookies bei uns</span></li>
+    <li class="stat"><b>WCAG 2.2</b><span>Barrierefreiheit</span></li>
+  </ul>
 
   <div id="out" aria-live="polite"></div>
 

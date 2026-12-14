@@ -17,7 +17,7 @@ if (existsSync(OUT)) rmSync(OUT, { recursive: true });
 mkdirSync(OUT + "/dienste", { recursive: true });
 mkdirSync(OUT + "/ratgeber", { recursive: true });
 cpSync("src/fonts", OUT + "/fonts", { recursive: true });
-for (const f of ["style.css", "app.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
+for (const f of ["style.css", "app.js", "fx.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
 
 const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-8 16 16)"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="10" stroke-width="1.4"/><path d="M11 16.5l3.4 3.4 6.8-7.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>g{stroke:#1b2a4a}@media(prefers-color-scheme:dark){g{stroke:#e8eef8}}</style>${LOGO.replace(/<svg[^>]*>|<\/svg>/g, "").replace("currentColor", "#1b2a4a")}</svg>`);
@@ -36,7 +36,7 @@ function page({ path, title, desc, body, active, schema = [], noindex = false })
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">${noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:type" content="article"><meta property="og:locale" content="de_DE">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}"><script src="/fx.js?v=${VERSION}" defer></script>
 ${schema.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join("")}
 </head><body><a class="skip" href="#inhalt">Zum Inhalt springen</a>
 ${header(active)}
