@@ -1,13 +1,13 @@
 {
   "operator": {
-    "name": "",
-    "address": "",
-    "email": "",
+    "name": "Rolf Schwertfechter",
+    "address": "Karklandsweg 1, 26553 Dornum",
+    "email": "info@trinkwassermonitor.ink",
     "phone": "",
     "vat": "",
     "hoster": "Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, USA",
-    "hosterTransfer": "",
-    "browserService": "Browserless (Region Amsterdam)",
+    "hosterTransfer": "Netlify ist nach dem EU-U.S. Data Privacy Framework zertifiziert; die Übermittlung stützt sich auf den Angemessenheitsbeschluss der EU-Kommission vom 10. Juli 2023 (Art. 45 DSGVO)",
+    "browserService": "Browserless, Region Amsterdam",
     "storage": "Netlify Blobs, Region Frankfurt (eu-central-1)",
     "retentionDays": "30"
   },
