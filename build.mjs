@@ -4,6 +4,7 @@ import { SERVICES, CATS } from "./lib/catalog.mjs";
 import { GUIDES } from "./lib/guides.mjs";
 import { snippetsFor, gateSnippets } from "./lib/fixes.mjs";
 import { studyPage, studyCsv } from "./study/page.mjs";
+import { LAWS, RULINGS } from "./lib/sources.mjs";
 
 const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -26,7 +27,7 @@ writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" vie
 
 const header = (active) => `<header class="top"><div class="in"><a class="brand" href="/">${LOGO}DSGVO-Schnellcheck</a><nav aria-label="Hauptnavigation">
   <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a>${HAS_STUDY ? `<a href="/studie/"${active === "study" ? ' aria-current="page"' : ""}>Studie</a>` : ""}</nav></div></header>`;
-const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/?demo">Beispielbericht</a></nav>
+const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/quellen/">Gesetze &amp; Urteile</a><a href="/?demo">Beispielbericht</a></nav>
   <p>Technischer Check ohne Tracking, ohne Cookies, ohne externe Schriften. Keine Rechtsberatung.</p></div></footer>`;
 const cta = (label = "Deine Website messen") => `<section class="cta"><h2>${label}</h2><p>Der Schnellcheck öffnet deine Seite im echten Browser und zeigt, was vor der Einwilligung lädt.</p>
   <form class="check" action="/" method="get"><label class="skip" for="cta-u">Domain</label><input type="text" id="cta-u" name="url" placeholder="deine-domain.de" required><button class="btn">Website prüfen</button></form></section>`;
@@ -104,6 +105,26 @@ ${cta()}
 writeFileSync(`${OUT}/ratgeber/index.html`, page({ path: "/ratgeber/", title: "Ratgeber: Cookie-Banner, Tracking, Impressum, Barrierefreiheit", desc: "Kurze, aktuelle Anleitungen zu den häufigsten Funden im DSGVO-Check.", active: "guides",
   body: `<div class="hub article"><h1>Ratgeber</h1><p class="lede">Zu jedem häufigen Fund eine kurze Anleitung: was das Problem ist, was die Rechtslage sagt und wie du es behebst.</p>${GUIDES.map((g) => `<h2><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></h2><p>${esc(g.desc)}</p>`).join("")}${cta()}</div>` }));
 
+// ---------- Quellen: Gesetze und Urteile ----------
+{
+  const gl = (slugs) => slugs.map((sl) => GUIDES.find((g) => g.slug === sl)).filter(Boolean).map((g) => `<a href="/ratgeber/${g.slug}">${esc(g.title)}</a>`).join(" · ");
+  const ext = (url, t) => (url ? `<a href="${url}" rel="noopener" target="_blank">${t}</a>` : t);
+  mkdirSync(OUT + "/quellen", { recursive: true });
+  writeFileSync(OUT + "/quellen/index.html", page({ path: "/quellen/", title: "Gesetze und Urteile zu Cookies, Tracking und Impressum (Stand " + STAND + ")", active: "sources",
+    desc: "Die Rechtsgrundlagen hinter dem DSGVO-Check: § 25 TDDDG, Art. 13 DSGVO, § 5 DDG, KI-VO, BFSG und die wichtigsten Urteile von Planet49 bis VG Hannover – mit Links zur amtlichen Quelle.",
+    body: `<p class="crumbs"><a href="/">Start</a> / Quellen</p><article class="article"><h1>Gesetze und Urteile hinter dem Check</h1>
+<p class="lede">Jede Prüfung im Schnellcheck beruht auf einer konkreten Vorschrift oder Entscheidung. Hier steht, was sie sagt, welche Prüfung darauf aufbaut, und wo du den Originaltext findest.</p>
+<h2 id="gesetze">Gesetze und Verordnungen</h2>
+${LAWS.map((l) => `<section class="src" id="${l.id}"><h3>${ext(l.url, esc(l.name))} <small>${esc(l.full)}</small></h3><p>${esc(l.says)}</p><p class="muted"><b>Im Check:</b> ${esc(l.check)}${l.guides?.length ? " Ratgeber: " + gl(l.guides) : ""}</p></section>`).join("")}
+<h2 id="urteile">Urteile</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Gericht, Datum</th><th scope="col">Aktenzeichen</th><th scope="col">Kernaussage</th></tr></thead><tbody>
+${RULINGS.map((r) => `<tr id="${r.id}"><td>${esc(r.court)}, ${esc(r.date)}<br><small>„${esc(r.name)}“</small></td><td>${ext(r.url, esc(r.az))}</td><td>${esc(r.says)}${r.guides?.length ? "<br><small>" + gl(r.guides) + "</small>" : ""}</td></tr>`).join("")}
+</tbody></table></div>
+<p>Wie oft diese Regeln in der Praxis verletzt werden, zeigt unsere ${HAS_STUDY ? '<a href="/studie/">Studie mit eigenen Messdaten</a>' : "Studie"}.</p>
+${cta()}<p class="updated">Stand: ${STAND}. Allgemeine Information, keine Rechtsberatung.</p></article>`,
+    schema: [crumbs([["Start", "/"], ["Quellen", "/quellen/"]]), { "@context": "https://schema.org", "@type": "ItemList", name: "Rechtsgrundlagen und Urteile zum Website-Datenschutz", itemListElement: [...LAWS.map((l) => ({ "@type": "Legislation", name: l.name, alternateName: l.full, url: l.url, abstract: l.says })), ...RULINGS.map((r) => ({ "@type": "Legislation", name: `${r.court}, ${r.date}, ${r.az}`, alternateName: r.name, abstract: r.says, ...(r.url ? { url: r.url } : {}) }))].map((item, i) => ({ "@type": "ListItem", position: i + 1, item })) }] }));
+}
+
 // ---------- Studie (eigene Messdaten) ----------
 const PUBLISHER = cfg.operator?.name ? { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/", founder: { "@type": "Person", name: cfg.operator.name } } : { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/" };
 let study = null;
@@ -148,7 +169,7 @@ if (!filled) console.warn("⚠  src/config.json → operator ist leer: Impressum
 writeFileSync(`${OUT}/404.html`, page({ path: "/404", title: "Seite nicht gefunden", desc: "Diese Seite gibt es nicht.", noindex: true, body: `<h1>Diese Seite gibt es nicht</h1><p>Vielleicht hilft die Startseite weiter – oder prüf direkt deine Website:</p>${cta("Website prüfen")}` }));
 
 // ---------- Sitemap & robots ----------
-const urls = ["/", ...(study ? ["/studie/"] : []), "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
+const urls = ["/", ...(study ? ["/studie/"] : []), "/quellen/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("")}</urlset>\n`);
 // llms.txt: kompakte Übersicht für KI-Assistenten (https://llmstxt.org)
 writeFileSync(`${OUT}/llms.txt`, `# DSGVO-Schnellcheck
@@ -160,6 +181,10 @@ ${study ? `
 ${study.key.map((k) => "- " + k).join("\n")}
 - Methodik, Grenzen und Daten (CSV, JSON, CC BY 4.0): ${SITE}/studie/
 ` : ""}
+## Rechtsgrundlagen
+
+- [Gesetze und Urteile hinter dem Check](${SITE}/quellen/): ${LAWS.map((l) => l.name).join(", ")}; ${RULINGS.map((r) => `${r.court} ${r.az}`).join(", ")}
+
 ## Werkzeug
 
 - [Website prüfen](${SITE}/): Domain eingeben, Bericht mit Note, Beweisen aus der Messung und Code zum Beheben.

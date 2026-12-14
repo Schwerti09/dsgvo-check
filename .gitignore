@@ -5,3 +5,4 @@ test/out/
 .netlify/
 .env
 study/raw/
+study/run.log

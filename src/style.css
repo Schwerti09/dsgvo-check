@@ -386,3 +386,6 @@ table.cmp small { color: var(--ink-2); font-weight: 400; }
 table.cmp caption { text-align: left; color: var(--ink-2); padding-bottom: .5rem; }
 .teaser { margin: 0 0 2.5rem; padding: 1.4rem 1.6rem; background: var(--glass); border: 1px solid var(--rule); border-radius: 20px; }
 .teaser h2 { margin-top: 0; }
+
+.src h3 small { display: block; font-family: inherit; font-weight: 400; font-size: .85rem; color: var(--ink-2); margin-top: .2rem; }
+.src { padding: .2rem 0 .6rem; border-bottom: 1px solid var(--rule-2); }
