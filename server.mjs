@@ -84,6 +84,12 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=604800, immutable", ...SEC });
       return res.end(img);
     }
+    if ((m = p.match(/^\/api\/live\/([a-z0-9]+)\/(\d{1,2})$/)) && req.method === "GET") {
+      const img = validId(m[1]) ? await store.getBin(`live/${m[1]}/${+m[2]}`) : null;
+      if (!img) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "private, max-age=172800, immutable", ...SEC });
+      return res.end(img);
+    }
     if (p.startsWith("/api/")) return json(res, 404, { error: "Unbekannter Endpunkt." });
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405); return res.end(); }
     return serveStatic(res, p);

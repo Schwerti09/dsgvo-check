@@ -506,3 +506,53 @@ table.cmp caption { text-align: left; color: var(--ink-2); padding-bottom: .5rem
   .ck-list li { grid-template-columns: 1fr; } .ck-tags { justify-content: flex-start; margin-left: 2.05rem; }
   .ck-mbar { width: 3.2rem; } .ck-qs { grid-template-columns: 1fr; }
 }
+/* ---------- Agent in Aktion: Live-Ansicht neben dem Chat ---------- */
+.agent { display: grid; gap: 1.2rem; margin: 1.6rem 0 2.5rem; align-items: start; }
+.agent .chat { margin: 0; max-width: none; }
+@media (min-width: 64rem) { .agent { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } .agent.no-view { grid-template-columns: minmax(0, 46rem); } .agent .chat-log { max-height: min(46vh, 24rem); } }
+@media (max-width: 63.99rem) { .agent .chat-log { max-height: min(32vh, 16rem); } }
+.viewer { position: relative; border-radius: 18px; overflow: hidden; background: #070b1c; border: 1px solid rgba(108, 212, 255, .4); box-shadow: 0 0 80px -26px rgba(108, 212, 255, .8); animation: chatIn .5s cubic-bezier(.2, .8, .2, 1); transition: border-color .3s, box-shadow .3s; }
+.viewer.bad { border-color: rgba(255, 92, 122, .7); box-shadow: 0 0 80px -24px rgba(255, 92, 122, .8); }
+.vw-bar { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; background: rgba(22, 30, 68, .9); border-bottom: 1px solid var(--rule); font-size: .85rem; }
+.vw-dots { display: inline-flex; gap: .3rem; } .vw-dots i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--rule); }
+.vw-dots i:first-child { background: #ff5f57; } .vw-dots i:nth-child(2) { background: #febc2e; } .vw-dots i:last-child { background: #28c840; }
+.vw-url { flex: 1; min-width: 0; padding: .2rem .7rem; border-radius: 999px; background: rgba(4, 5, 13, .6); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--code); font-size: .78rem; }
+.vw-url::before { content: "🔒 "; }
+.vw-lane { flex: none; padding: .15rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(108, 212, 255, .4); }
+.vw-lane[data-lane="B"] { background: var(--green-bg); color: var(--green); border-color: rgba(77, 255, 176, .4); }
+.vw-screen { position: relative; aspect-ratio: 1366 / 860; background: #0b1024; overflow: hidden; }
+.vw-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.vw-img.in { animation: vwIn .45s ease-out; }
+@keyframes vwIn { from { opacity: .35; filter: blur(3px); } }
+.vw-boot { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .8rem; color: var(--ink-2); font-size: .95rem; text-align: center; padding: 1rem; }
+.vw-spin { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid var(--rule); border-top-color: var(--blue); animation: vwSpin 1s linear infinite; }
+@keyframes vwSpin { to { transform: rotate(360deg); } }
+.vw-ov { position: absolute; inset: 0; pointer-events: none; }
+.vw-box, .vw-mark { position: absolute; border-radius: 6px; }
+.vw-box { outline: 3px solid var(--blue); outline-offset: 3px; box-shadow: 0 0 24px var(--blue), inset 0 0 0 9999px rgba(108, 212, 255, .12); animation: vwPulse 1.2s ease-in-out infinite alternate; }
+.vw-mark::before { content: ""; position: absolute; inset: -2px -3px; border-radius: 4px; background: rgba(255, 230, 80, .4); outline: 2px solid rgba(255, 220, 60, .95); transform-origin: left; animation: vwMark .5s ease-out both; }
+.vw-box span, .vw-mark span { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; animation: vwFade .4s .2s both; padding: calc(.1rem / var(--s, 1)) calc(.45rem / var(--s, 1)); border-radius: calc(6px / var(--s, 1)); font: 700 calc(.8rem / var(--s, 1))/1.4 var(--body); background: var(--blue); color: #04050d; }
+.vw-mark span { background: #ffe14d; }
+@keyframes vwPulse { to { outline-color: var(--pink); } }
+@keyframes vwMark { from { transform: scaleX(0); } }
+.l > span { right: calc(100% + 10px / var(--s, 1)); } .r > span { left: calc(100% + 10px / var(--s, 1)); } .in > span { left: 6px; top: 4px; transform: none; }
+.t > span { top: auto; bottom: calc(100% + 8px / var(--s, 1)); left: 0; transform: none; } .b > span { top: calc(100% + 8px / var(--s, 1)); left: 0; transform: none; }
+
+.vw-cursor { position: absolute; left: 62%; top: 72%; width: 26px; height: 26px; margin: -3px 0 0 -5px; z-index: 2; transition: left .9s cubic-bezier(.45, .05, .25, 1), top .9s cubic-bezier(.45, .05, .25, 1), transform .15s;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 9-6.5 1.6L16 20l-2.8 1.3-3.6-7.4L4 18z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.vw-cursor.press { transform: scale(.82); }
+.vw-ripple { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid var(--pink); animation: vwRipple .7s ease-out forwards; }
+@keyframes vwRipple { to { transform: scale(4); opacity: 0; } }
+.vw-cap { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; padding: .7rem .9rem; border-top: 1px solid var(--rule); background: rgba(11, 16, 36, .92); min-height: 3.4rem; }
+.vw-cap p { flex: 1 1 16rem; margin: 0; font-weight: 600; }
+.vw-agent { flex: none; padding: .1rem .5rem; border-radius: 6px; background: var(--grad); color: #04050d; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.vw-cnt { flex: none; color: var(--ink-2); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.viewer.bad .vw-cap p { color: #ffb3c1; }
+#out > .viewer { margin: 1rem 0 2rem; }
+@media (prefers-reduced-motion: reduce) { .vw-cursor { transition: none; } .vw-box, .vw-mark, .vw-img.in, .vw-ripple, .vw-spin { animation: none; } }
+@media print { .viewer { display: none; } }
+.vw-zoom { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 1s cubic-bezier(.3, .1, .2, 1); }
+.scanning .orb { display: none; }
+@media (prefers-reduced-motion: reduce) { .vw-zoom { transition: none; } }
+@keyframes vwFade { from { opacity: 0; } }
+@media (max-width: 40rem) { .vw-dots, .viewer .live { display: none; } .vw-bar { gap: .45rem; padding: .45rem .55rem; } .vw-lane { font-size: .68rem; padding: .1rem .45rem; } .vw-cap { padding: .55rem .7rem; } .vw-cap p { font-size: .92rem; } }

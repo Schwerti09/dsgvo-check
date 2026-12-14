@@ -21,11 +21,14 @@ const color = (n) => (n == null ? "var(--ink-2)" : n >= 90 ? "var(--green)" : n 
 
 let current = null;
 let pollCtl = null;
+let viewer = null;
+let lastLive = null;
 
 // ---------- Ablauf ----------
 async function start(url, fresh) {
   if (pollCtl) pollCtl.abort();
   endChat();
+  viewer = null;
   setBusy(true);
   $("#intro")?.setAttribute("hidden", "");
   showProgress("queued", "browser");
@@ -43,16 +46,28 @@ async function poll(id) {
   pollCtl = new AbortController();
   const signal = pollCtl.signal;
   const t0 = Date.now();
-  let wait = 1200;
+  let wait = 1200, miss = 0;
   while (!signal.aborted && Date.now() - t0 < 6 * 60_000) {
     let d;
-    try { const r = await fetch("/api/scan/" + encodeURIComponent(id), { signal, cache: "no-store" }); d = await r.json(); if (r.status === 404) throw new Error("Dieses Ergebnis gibt es nicht (mehr). Ergebnisse werden nach einiger Zeit gelöscht."); }
+    try { const r = await fetch("/api/scan/" + encodeURIComponent(id), { signal, cache: "no-store" }); d = await r.json(); if (r.status === 404 && ++miss >= 3) throw new Error("Dieses Ergebnis gibt es nicht (mehr). Ergebnisse werden nach einiger Zeit gelöscht."); if (r.status === 404) d = null; else miss = 0; }
     catch (e) { if (signal.aborted) return; if (/gibt es nicht/.test(e.message)) return showError(e.message); d = null; }
-    if (d?.status === "done") return render(d.result);
+    if (d?.live?.length) {
+      lastLive = { id, live: d.live };
+      const root = $("#out .viewer");
+      if (root && (!viewer || viewer.id !== id)) viewer = makeViewer(root, id);
+      if (root) viewer.feed(d.live);
+    }
+    if (d?.status === "done") {
+      // Die letzten Bilder noch zu Ende zeigen, dann den Bericht
+      if (viewer && $("#out .viewer")) { await viewer.drain(9000); if (signal.aborted) return; }
+      viewer = null;
+      return render(d.result);
+    }
     if (d?.status === "error") return showError(d.error, d.host);
     if (d) showProgress(d.step, d.step === "source" ? "source" : "browser", d.host);
     await new Promise((r) => setTimeout(r, wait));
-    wait = Math.min(wait * 1.25, 3000);
+    // Während der Browser arbeitet, oft nachfragen – sonst wirkt die Live-Ansicht ruckelig
+    wait = d?.status === "running" ? 1000 : Math.min(wait * 1.25, 3000);
   }
   if (!signal.aborted) showError("Der Scan dauert ungewöhnlich lange. Lade die Seite in einer Minute neu – das Ergebnis bleibt unter diesem Link erreichbar.");
 }
@@ -88,12 +103,12 @@ function showProgress(step, mode, host) {
   if (!chat || !$("#out .chat")) {
     clearInterval(chat?.timer);
     chat = { t0: Date.now(), posted: new Set(), host };
-    $("#out").innerHTML = `<section class="chat" aria-label="Live-Protokoll der Prüfung">
+    $("#out").innerHTML = `<div class="agent${mode === "source" ? " no-view" : ""}">${mode === "source" ? "" : viewerHTML()}<section class="chat" aria-label="Live-Protokoll der Prüfung">
       <header class="chat-head"><span class="live"><i></i>Live</span><b class="chat-title">${host ? esc(host) + " wird geprüft" : "Prüfung läuft"}</b><span class="chat-time" aria-hidden="true">0:00</span></header>
       <div class="chat-bar" aria-hidden="true"><i></i></div>
       <ol class="chat-log" role="log" aria-live="polite"></ol>
       <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span><em></em></div>
-    </section>`;
+    </section></div>`;
     chat.timer = setInterval(() => { const t = $("#out .chat-time"); if (t) t.textContent = mmss(Date.now() - chat.t0); else clearInterval(chat.timer); }, 1000);
     scrollToOut();
   }
@@ -119,8 +134,106 @@ function addMsg(log, text, cls = "") {
   li.innerHTML = `<span class="who">${cls === "sys" ? "" : "Scanner"}</span><p>${esc(text)}</p><time>${mmss(Date.now() - (chat?.t0 || Date.now()))}</time>`;
   log.append(li);
   log.scrollTop = log.scrollHeight;
+  if ($("#out .viewer")) return; // Live-Ansicht nicht aus dem Bild schieben
   const r = log.closest(".chat").getBoundingClientRect();
   if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 24, behavior: "smooth" });
+}
+
+// ---------- Agent in Aktion: Bilder aus dem echten Browser, mit Klicks und Textmarkern ----------
+const VW = 1366, VH = 860;
+const pc = (v, of) => ((v / of) * 100).toFixed(2) + "%";
+const LANE = { A: "Besucher 1 · lehnt ab", B: "Besucher 2 · akzeptiert" };
+function viewerHTML(replay) {
+  return `<section class="viewer" aria-label="Agent in Aktion: was der Scanner im Browser sieht">
+    <div class="vw-bar"><span class="vw-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="vw-url">${replay ? "Aufzeichnung" : "Browser startet …"}</span><span class="vw-lane" hidden></span>${replay ? "" : `<span class="live"><i></i>Live</span>`}</div>
+    <div class="vw-screen"><div class="vw-zoom"><img class="vw-img" alt="" hidden width="1366" height="860"><div class="vw-ov" aria-hidden="true"></div><div class="vw-cursor" aria-hidden="true" hidden></div></div>
+      <div class="vw-boot"><span class="vw-spin" aria-hidden="true"></span>${replay ? "Aufzeichnung wird geladen …" : "Ein frischer Browser ohne Cookies startet …"}</div></div>
+    <div class="vw-cap"><span class="vw-agent">Agent</span><p>${replay ? "Gleich geht’s los." : "Ich öffne gleich deine Seite – du siehst hier mit, was ich sehe."}</p><span class="vw-cnt" hidden></span></div>
+  </section>`;
+}
+function makeViewer(root, id) {
+  const q = [], seen = new Set();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 250) : ms));
+  const el = (s) => root.querySelector(s);
+  let busy = false, idle = null, gate = false, final = false;
+  // Besucher 2 (akzeptiert) läuft parallel. Damit die Geschichte verständlich bleibt, zeigen wir ihn erst,
+  // wenn Besucher 1 mit dem Banner fertig ist (erstes Bild mit gate), danach in Eingangsreihenfolge.
+  function next() {
+    const ai = q.findIndex((f) => f.lane !== "B"), bi = q.findIndex((f) => f.lane === "B");
+    if (bi < 0) return ai < 0 ? null : q.splice(ai, 1)[0];
+    if (ai < 0) return gate || final ? q.splice(bi, 1)[0] : null;
+    if (gate) return q.splice(Math.min(ai, bi), 1)[0];
+    if (q[ai].gate) { gate = true; return q.splice(bi, 1)[0]; }
+    return q.splice(ai, 1)[0];
+  }
+  const load = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(src); i.onerror = () => res(null); i.src = src; });
+  // Schild links neben die Markierung, sonst rechts, bei voller Breite innen oben
+  // Platz in echten Bildschirmpixeln nach dem Zoom (Schilder bleiben gleich groß, siehe --s)
+  let zs = { s: 1, tx: 0, ty: 0 };
+  const side = (b) => {
+    const W = el(".vw-screen").clientWidth || 600, k = W / VW, need = String(b.label).length * 7 + 24;
+    const left = (b.x * zs.s + zs.tx) * k, right = W - (b.x + b.w) * zs.s * k - zs.tx * k;
+    return left >= need ? "l" : right >= need ? "r" : "t";
+  };
+  const box = (b, cls, pos) => `<div class="vw-${cls} ${pos || side(b)}" style="left:${pc(b.x, VW)};top:${pc(b.y, VH)};width:${pc(b.w, VW)};height:${pc(b.h, VH)}"><span>${esc(b.label)}</span></div>`;
+  // Kamerafahrt: auf Fundstellen oder Buttons zoomen, damit man sie auch im kleinen Fenster erkennt
+  function zoom(list, max) {
+    const z = el(".vw-zoom");
+    if (!list?.length) { z.style.transform = ""; z.style.setProperty("--s", 1); zs = { s: 1, tx: 0, ty: 0 }; return; }
+    const pad = 70, x0 = Math.min(...list.map((b) => b.x)) - pad, y0 = Math.min(...list.map((b) => b.y)) - pad - 20;
+    const x1 = Math.max(...list.map((b) => b.x + b.w)) + pad, y1 = Math.max(...list.map((b) => b.y + b.h)) + pad;
+    const s = Math.max(1, Math.min(max, VW / (x1 - x0), VH / (y1 - y0)));
+    const tx = Math.min(0, Math.max(VW - VW * s, VW / 2 - ((x0 + x1) / 2) * s)), ty = Math.min(0, Math.max(VH - VH * s, VH / 2 - ((y0 + y1) / 2) * s));
+    zs = s > 1.05 ? { s, tx, ty } : { s: 1, tx: 0, ty: 0 };
+    z.style.transform = s > 1.05 ? `translate(${pc(tx, VW)}, ${pc(ty, VH)}) scale(${s.toFixed(3)})` : "";
+    z.style.setProperty("--s", zs.s.toFixed(3));
+  }
+  async function click(b) {
+    const c = el(".vw-cursor"), x = b.x + b.w / 2, y = b.y + b.h / 2;
+    c.hidden = false; void c.offsetWidth;
+    c.style.left = pc(x, VW); c.style.top = pc(y, VH);
+    await sleep(950);
+    c.classList.add("press");
+    el(".vw-ov").insertAdjacentHTML("beforeend", `<div class="vw-ripple" style="left:${pc(x, VW)};top:${pc(y, VH)}"></div>`);
+    await sleep(550);
+    c.classList.remove("press");
+  }
+  async function show(f) {
+    if (f.img) {
+      const src = await load(`/api/live/${id}/${f.n}`);
+      if (src) {
+        const img = el(".vw-img");
+        img.src = src; img.alt = f.cap; img.hidden = false;
+        el(".vw-boot")?.remove();
+        img.classList.remove("in"); void img.offsetWidth; img.classList.add("in");
+        // Buttons: Schild über dem obersten, unter allen weiteren – so verdeckt keins den Nachbar-Button
+        zoom(f.marks?.length ? f.marks : f.boxes, f.marks?.length ? 1.9 : 1.5);
+        el(".vw-ov").innerHTML = [...[...(f.boxes || [])].sort((p, q) => p.y - q.y).map((b, i) => box(b, "box", i ? "b" : "t")), ...(f.marks || []).map((m) => box(m, "mark"))].join("");
+        const lane = el(".vw-lane"); lane.hidden = false; lane.textContent = LANE[f.lane] || ""; lane.dataset.lane = f.lane;
+        try { const u = new URL(f.url); el(".vw-url").textContent = u.host + (u.pathname.length > 1 ? decodeURI(u.pathname) : ""); } catch {}
+      }
+    }
+    el(".vw-cap p").textContent = f.cap;
+    root.classList.toggle("bad", !!f.bad);
+    const cnt = el(".vw-cnt"); cnt.hidden = false; cnt.textContent = `${f.reqs} Anfragen · ${f.third} fremde Server`;
+    if (f.click) await click(f.click);
+  }
+  async function run() {
+    busy = true;
+    let f;
+    while (root.isConnected && (f = next())) {
+      await show(f);
+      await sleep(f.click ? 350 : q.length > 3 ? 650 : q.length ? 1300 : 1700);
+    }
+    busy = false;
+    if (idle) { idle(); idle = null; }
+  }
+  return {
+    id,
+    feed(list, done) { if (done) final = true; for (const f of list || []) if (!seen.has(f.n)) { seen.add(f.n); q.push(f); } if (!busy && q.length) run(); },
+    drain(ms) { final = true; if (!busy && q.length) run(); return busy || q.length ? new Promise((r) => { idle = r; setTimeout(r, ms); }) : Promise.resolve(); },
+  };
 }
 
 function endChat() { clearInterval(chat?.timer); chat = null; document.body.classList.remove("scanning"); }
@@ -136,6 +249,7 @@ function render(r) {
   const wasScanning = !!chat;
   endChat();
   current = r;
+  const replay = lastLive?.id === r.id && lastLive.live.some((f) => f.img) ? lastLive : null;
   const bad = r.findings.filter((x) => x.severity === "critical" || x.severity === "warn");
   const info = r.findings.filter((x) => x.severity === "info");
   const ok = r.findings.filter((x) => x.severity === "ok");
@@ -175,7 +289,7 @@ function render(r) {
     ${info.length ? `<h2>Weitere Hinweise</h2><ul class="findings">${info.map((x) => item(x, done)).join("")}</ul>` : ""}
     ${ok.length ? `<details><summary class="oksum"><h2>In Ordnung (${ok.length})</h2></summary><ul class="findings">${ok.map((x) => item(x, done, true)).join("")}</ul></details>` : ""}
 
-    ${r.shot ? `<h2>So sah die Seite vor jedem Klick aus</h2><figure class="shot"><img src="${esc(r.shot)}" alt="Startseite von ${esc(r.host)} beim ersten Aufruf, vor jeder Entscheidung im Cookie-Banner" loading="lazy" width="1366" height="860"><figcaption>Screenshot aus der Messung, Fenster 1366 × 860 Pixel.</figcaption></figure>` : ""}
+    ${r.shot ? `<h2>So sah die Seite vor jedem Klick aus</h2><figure class="shot"><img src="${esc(r.shot)}" alt="Startseite von ${esc(r.host)} beim ersten Aufruf, vor jeder Entscheidung im Cookie-Banner" loading="lazy" width="1366" height="860"><figcaption>Screenshot aus der Messung, Fenster 1366 × 860 Pixel.</figcaption></figure>${replay ? `<p><button class="btn quiet" type="button" data-act="replay">▶ Ablauf des Agents ansehen (${replay.live.filter((f) => f.img).length} Bilder)</button></p>` : ""}` : ""}
     ${renderServices(r)}
     ${renderCookies(r)}
     ${r.history?.length > 1 ? `<h2>Verlauf</h2><div class="scroll"><table><thead><tr><th>Datum</th><th>Note</th><th>Punkte</th></tr></thead><tbody>${r.history.map((h) => `<tr><td>${fmtDate(h.at)}</td><td>${esc(h.grade)}</td><td>${h.score}</td></tr>`).join("")}</tbody></table></div>` : ""}
@@ -288,6 +402,15 @@ document.addEventListener("click", async (e) => {
     a.download = `dsgvo-check-${current.host}-${current.scannedAt.slice(0, 10)}.json`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } else if (t.dataset.act === "again" && current) start(current.input || current.finalUrl || current.host, true);
+  else if (t.dataset.act === "replay" && lastLive) {
+    const fig = $("#out figure.shot");
+    if (!fig) return;
+    const h = fig.previousElementSibling; if (h?.tagName === "H2") h.textContent = "So ist der Agent vorgegangen";
+    fig.insertAdjacentHTML("beforebegin", viewerHTML(true));
+    const root = fig.previousElementSibling;
+    fig.remove(); t.closest("p").remove();
+    makeViewer(root, lastLive.id).feed(lastLive.live, true);
+  }
 });
 document.addEventListener("change", (e) => {
   if (e.target.matches("[data-done]") && current) {
