@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSGVO-Check: Was lädt deine Website vor der Einwilligung? | DSGVO-Schnellcheck</title>
+<meta name="description" content="Kostenloser DSGVO-Check im echten Browser: Tracker vor der Einwilligung, Test des Ablehnen-Buttons, Impressum, Datenschutzerklärung, Barrierefreiheit. Mit Beweisen und Code zum Beheben.">
+<link rel="canonical" href="{{SITE}}/">
+<meta property="og:title" content="Was lädt deine Website, bevor jemand zustimmt?">
+<meta property="og:description" content="DSGVO-Check im echten Browser mit Ablehnen-Test, Rechtstext-Abgleich und Barrierefreiheit.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{SITE}}/">
+<meta property="og:locale" content="de_DE">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v={{VERSION}}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DSGVO-Schnellcheck","url":"{{SITE}}/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"de","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/json" id="cfg">{{CONFIG}}</script>
+<script src="/app.js?v={{VERSION}}" defer></script>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt springen</a>
+{{HEADER}}
+<main class="in" id="inhalt">
+  <div class="print-only" id="print-head"></div>
+  <h1>Was lädt deine Website, bevor jemand zustimmt?</h1>
+  <p class="lede">Wir öffnen deine Seite wie ein neuer Besucher in einem echten Browser, klicken „Ablehnen“ und „Akzeptieren“ und protokollieren jede Anfrage. Dann lesen wir Impressum und Datenschutzerklärung und gleichen sie mit dem Gemessenen ab.</p>
+
+  <form class="check" id="f" action="/" method="get">
+    <label class="skip" for="u">Domain oder Adresse</label>
+    <input type="text" id="u" name="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="deine-domain.de" required>
+    <button class="btn" id="go" type="submit">Website prüfen</button>
+  </form>
+  <div class="opts">
+    <label><input type="checkbox" id="fresh"> Neu messen, auch wenn es ein Ergebnis von eben gibt</label>
+    <a href="/?demo">Beispielbericht ansehen</a>
+  </div>
+
+  <div id="out" aria-live="polite"></div>
+
+  <div id="intro">
+    <ol class="method" aria-label="So läuft die Messung ab">
+      <li><b>Erster Aufruf</b><span>Alles, was lädt, bevor jemand etwas entscheidet: Anfragen, Cookies, lokaler Speicher, Screenshot. Wir scrollen auch einmal durch die Seite.</span></li>
+      <li><b>„Ablehnen“</b><span>Wir klicken auf Ablehnen und prüfen, ob Tracker trotzdem weiterlaufen oder Cookies setzen.</span></li>
+      <li><b>„Akzeptieren“</b><span>In einer zweiten, frischen Sitzung sehen wir, welche Dienste erst nach dem Okay starten.</span></li>
+    </ol>
+
+    <h2>Was im Bericht steht</h2>
+    <p><b>Einwilligung und Tracking.</b> {{SERVICE_COUNT}} Dienste werden erkannt, von Google Analytics bis zum KI-Chatbot. Dazu: ob der Banner gleichwertig „Ablehnen“ anbietet, ob Häkchen vorausgewählt sind und ob Google Consent Mode im Advanced-Modus Daten sendet.</p>
+    <p><b>Rechtstexte.</b> Impressum und Datenschutzerklärung werden gelesen: Pflichtangaben, veraltete Verweise auf TMG, TTDSG, Privacy Shield oder die abgeschaltete OS-Plattform, und jeder gemessene Dienst wird gegen die Datenschutzerklärung abgeglichen.</p>
+    <p><b>Sicherheit und Barrierefreiheit.</b> HTTPS, Sicherheits-Header, Formulare und ein automatischer Test nach WCAG 2.2 für die Startseite – wichtig für Shops, die unter das Barrierefreiheitsstärkungsgesetz fallen.</p>
+    <p>Zu jedem Fund gibt es den Beweis aus der Messung und Code, mit dem du ihn behebst – passend zu deinem Consent-Tool.</p>
+
+    <h2>Ratgeber zu den häufigsten Funden</h2>
+    <ul class="cols">{{NAV_GUIDES}}</ul>
+    <p><a href="/dienste/">Alle {{SERVICE_COUNT}} erkannten Dienste und wie du sie sauber einbindest</a></p>
+
+    <h2>Den Check auf deiner Seite anbieten</h2>
+    <p>Für Agenturen, Webdesigner und Blogs: Das Formular öffnet den Check in einem neuen Tab.</p>
+    <div class="codebox"><pre id="embed">&lt;form action="{{SITE}}/" target="_blank"&gt;
+  &lt;input name="url" placeholder="deine-domain.de" required&gt;
+  &lt;button&gt;DSGVO-Check starten&lt;/button&gt;
+&lt;/form&gt;
+&lt;p&gt;Check von &lt;a href="{{SITE}}/"&gt;DSGVO-Schnellcheck&lt;/a&gt;&lt;/p&gt;</pre>
+    <button class="copy" type="button" data-copy="#embed">Code kopieren</button></div>
+  </div>
+
+  <p class="muted disclaimer">Technischer Check, keine Rechtsberatung. Geprüft werden die Startseite, Impressum und Datenschutzerklärung. Ob ein Fund im Einzelfall ein Rechtsverstoß ist, kann nur eine Juristin oder ein Jurist beurteilen.</p>
+</main>
+{{FOOTER}}
+</body>
+</html>

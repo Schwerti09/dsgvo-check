@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Tischlerei Muster – Möbel nach Maß</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST123"></script>
+<script>
+  document.cookie = "_ga=GA1.1.1234.5678; path=/";
+  try { localStorage.setItem("_hjSessionUser_123", "1"); } catch (e) {}
+  new Image().src = "https://region1.google-analytics.com/g/collect?v=2&tid=G-TEST123&gcs=G100&en=page_view";
+</script>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 20px 20px 200px; }
+  #cookie-banner { position: fixed; bottom: 0; left: 0; right: 0; background: #f2f2f2; padding: 20px; box-shadow: 0 -2px 8px #0003; }
+  .big { padding: 14px 44px; background: #198754; color: #fff; border: 0; font-size: 18px; border-radius: 6px; }
+  .small { font-size: 11px; color: #aaa; }
+  .grey { color: #bbb; }
+</style>
+</head><body>
+<h1>Tischlerei Muster</h1>
+<p class="grey">Möbel nach Maß aus Ostfriesland.</p>
+<img src="/werkstatt.gif" width="300" height="120">
+<iframe src="https://www.youtube.com/embed/abc123" width="560" height="315"></iframe>
+<h2>Kontakt</h2>
+<form action="/kontakt" method="post"><input type="email" name="mail" placeholder="E-Mail"><textarea name="msg"></textarea><button>Senden</button></form>
+<p><a href="/shop">In den Warenkorb</a></p>
+<footer><a href="/impressum.html">Impressum</a> · <a href="/datenschutz.html">Datenschutzerklärung</a> · <a href="https://ec.europa.eu/consumers/odr">OS-Plattform</a></footer>
+<div id="cookie-banner" role="dialog" aria-label="Cookie-Einstellungen">
+  <p>Wir nutzen Cookies, um dir das beste Erlebnis zu bieten.</p>
+  <label><input type="checkbox" checked disabled> Notwendig</label>
+  <label><input type="checkbox" checked> Marketing</label>
+  <button class="big" id="acc">Alle akzeptieren</button>
+  <a href="#" class="small" id="rej">Ablehnen</a>
+</div>
+<script>
+  const load = (src) => { const s = document.createElement("script"); s.src = src; document.head.append(s); };
+  document.getElementById("acc").onclick = () => { document.getElementById("cookie-banner").remove(); load("https://static.hotjar.com/c/hotjar-1.js"); load("https://code.tidio.co/abc123.js"); };
+  document.getElementById("rej").onclick = (e) => { e.preventDefault(); document.getElementById("cookie-banner").remove(); load("https://connect.facebook.net/en_US/fbevents.js"); document.cookie = "_fbp=fb.1.123.456; path=/"; };
+</script>
+</body></html>

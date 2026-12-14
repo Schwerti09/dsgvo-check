@@ -1,0 +1,138 @@
+// Statische Seiten erzeugen: App, Dienste-Seiten aus dem Katalog, Ratgeber, Übersichten, Rechtstext-Vorlagen, Sitemap.
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, rmSync } from "node:fs";
+import { SERVICES, CATS } from "./lib/catalog.mjs";
+import { GUIDES } from "./lib/guides.mjs";
+import { snippetsFor, gateSnippets } from "./lib/fixes.mjs";
+
+const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
+const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+const VERSION = pkg.version + "-" + Date.now().toString(36);
+const TODAY = new Date().toISOString().slice(0, 10);
+const STAND = new Date().toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+const cfg = JSON.parse(readFileSync("src/config.json", "utf8"));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const OUT = "public";
+
+if (existsSync(OUT)) rmSync(OUT, { recursive: true });
+mkdirSync(OUT + "/dienste", { recursive: true });
+mkdirSync(OUT + "/ratgeber", { recursive: true });
+cpSync("src/fonts", OUT + "/fonts", { recursive: true });
+for (const f of ["style.css", "app.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
+
+const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-8 16 16)"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="10" stroke-width="1.4"/><path d="M11 16.5l3.4 3.4 6.8-7.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>g{stroke:#1b2a4a}@media(prefers-color-scheme:dark){g{stroke:#e8eef8}}</style>${LOGO.replace(/<svg[^>]*>|<\/svg>/g, "").replace("currentColor", "#1b2a4a")}</svg>`);
+
+const header = (active) => `<header class="top"><div class="in"><a class="brand" href="/">${LOGO}DSGVO-Schnellcheck</a><nav aria-label="Hauptnavigation">
+  <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a></nav></div></header>`;
+const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a><a href="/?demo">Beispielbericht</a></nav>
+  <p>Technischer Check ohne Tracking, ohne Cookies, ohne externe Schriften. Keine Rechtsberatung.</p></div></footer>`;
+const cta = (label = "Deine Website messen") => `<section class="cta"><h2>${label}</h2><p>Der Schnellcheck öffnet deine Seite im echten Browser und zeigt, was vor der Einwilligung lädt.</p>
+  <form class="check" action="/" method="get"><label class="skip" for="cta-u">Domain</label><input type="text" id="cta-u" name="url" placeholder="deine-domain.de" required><button class="btn">Website prüfen</button></form></section>`;
+
+function page({ path, title, desc, body, active, schema = [], noindex = false }) {
+  const url = SITE + path;
+  return `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">${noindex ? '<meta name="robots" content="noindex">' : ""}
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:type" content="article"><meta property="og:locale" content="de_DE">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}">
+${schema.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join("")}
+</head><body><a class="skip" href="#inhalt">Zum Inhalt springen</a>
+${header(active)}
+<main class="in" id="inhalt">${body}</main>
+${footer}</body></html>`;
+}
+const crumbs = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })) });
+const faq = (qa) => ({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
+const codeBox = (variants) => variants?.length ? `<div class="codebox"><pre>${esc(variants[0].code)}</pre></div>${variants.length > 1 ? `<p class="muted">Im Prüfbericht gibt es weitere Varianten: ${variants.slice(1).map((v) => esc(v.label)).join(", ")}.</p>` : ""}` : "";
+
+const LEVEL = {
+  critical: ["Nein, nur nach Einwilligung", (s) => `${s.name} überträgt beim Laden personenbezogene Daten wie die IP-Adresse an ${s.vendor} und greift je nach Einbindung auf das Endgerät zu. Für den Betrieb deiner Website ist das nicht unbedingt erforderlich. Nach § 25 TDDDG und Art. 6 DSGVO darf der Dienst deshalb erst nach einer Einwilligung laden.`],
+  warn: ["Nur gut begründet, meist mit Einwilligung", (s) => `Ob ${s.name} ohne Einwilligung laden darf, hängt vom Einzelfall ab: Ist der Dienst technisch unbedingt nötig, und gibt es keine gleichwertige Lösung ohne Datenübertragung an ${s.vendor}? Aufsichtsbehörden legen das eng aus. Ohne gute, dokumentierte Begründung solltest du eine Einwilligung einholen oder auf eine lokale Lösung wechseln.`],
+  info: ["In der Regel ja, aber dokumentieren", (s) => `${s.name} gilt als datenschutzfreundlich. Ob trotzdem eine Einwilligung nötig ist, hängt von der Konfiguration ab, etwa ob Cookies oder Gerätedaten genutzt werden. In die Datenschutzerklärung gehört der Dienst in jedem Fall.`],
+};
+
+// ---------- Dienste ----------
+for (const s of SERVICES) {
+  const related = SERVICES.filter((x) => x.cat === s.cat && x.id !== s.id).slice(0, 8);
+  const code = s.code ? snippetsFor(s.code) : ["Analyse", "Marketing"].includes(s.cat) ? gateSnippets(s, "https://" + (s.re[0].hosts?.[0] || "dienst.example") + "/script.js") : null;
+  const hosts = s.re.flatMap((r) => r.hosts || []);
+  const us = /USA|Drittland/.test(s.region);
+  const path = `/dienste/${s.id}`;
+  const body = `<p class="crumbs"><a href="/">Start</a> / <a href="/dienste/">Dienste</a> / ${esc(s.name)}</p>
+<article class="article">
+<h1>${esc(s.name)} datenschutzkonform einbinden</h1>
+<p class="lede">${esc(s.what)}</p>
+<dl class="facts"><dt>Anbieter</dt><dd>${esc(s.vendor)}</dd><dt>Datenfluss</dt><dd>${esc(s.region)}</dd><dt>Bereich</dt><dd>${esc(s.cat)}</dd><dt>Ohne Einwilligung laden?</dt><dd class="level ${s.level}">${LEVEL[s.level][0]}</dd></dl>
+<h2>Welche Daten fließen</h2><p>${esc(s.data)}</p>
+<h2>Brauche ich eine Einwilligung?</h2><p>${esc(LEVEL[s.level][1](s))}</p>
+${us ? `<p>Die Daten können außerhalb der EU landen (${esc(s.region)}). Prüfe auf dataprivacyframework.gov, ob der Anbieter nach dem EU-US Data Privacy Framework zertifiziert ist, und nenne die Grundlage in deiner Datenschutzerklärung. Mehr dazu: <a href="/ratgeber/us-dienste-data-privacy-framework">US-Dienste und das Data Privacy Framework</a>.</p>` : ""}
+<h2>So behebst du es</h2><p>${esc(s.fix)}</p>${codeBox(code)}
+${s.alt?.length ? `<h2>Alternativen</h2><ul>${s.alt.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+<h2>So erkennt der Schnellcheck ${esc(s.name)}</h2>
+<p>Der Check protokolliert im Browser jede Anfrage – vor der Entscheidung im Cookie-Banner, nach „Ablehnen“ und nach „Akzeptieren“. ${esc(s.name)} wird an Anfragen zu diesen Adressen erkannt:</p>
+<ul>${hosts.map((h) => `<li><code>${esc(h)}</code></li>`).join("")}</ul>
+<p>Zusätzlich prüft der Check, ob ${esc(s.name)} in deiner Datenschutzerklärung erwähnt wird.</p>
+${cta(`Lädt ${esc(s.name)} bei dir vor der Einwilligung?`)}
+${related.length ? `<h2>Weitere Dienste: ${esc(s.cat)}</h2><ul class="cols">${related.map((x) => `<li><a href="/dienste/${x.id}">${esc(x.name)}</a></li>`).join("")}</ul>` : ""}
+<p class="updated">Stand: ${STAND}. Allgemeine Information, keine Rechtsberatung.</p>
+</article>`;
+  writeFileSync(`${OUT}/dienste/${s.id}.html`, page({ path, title: `${s.name} und DSGVO: Einwilligung, Datenfluss, Lösung`, desc: `${s.name} DSGVO-konform nutzen: welche Daten an ${s.vendor} gehen, ob eine Einwilligung nötig ist, Alternativen und Code zum Beheben.`, body, active: "services",
+    schema: [crumbs([["Start", "/"], ["Dienste", "/dienste/"], [s.name, path]]), faq([[`Braucht ${s.name} eine Einwilligung?`, LEVEL[s.level][1](s)], [`Welche Daten überträgt ${s.name}?`, s.data]])] }));
+}
+writeFileSync(`${OUT}/dienste/index.html`, page({ path: "/dienste/", title: `${SERVICES.length} Dienste im DSGVO-Check: Tracker, Embeds, Schriften, Chatbots`, desc: "Welche Dienste der Schnellcheck erkennt, ob sie eine Einwilligung brauchen und wie du sie sauber einbindest.", active: "services",
+  body: `<div class="hub article"><h1>Erkannte Dienste</h1><p class="lede">Der Schnellcheck erkennt ${SERVICES.length} verbreitete Dienste. Zu jedem gibt es eine Seite mit Datenfluss, Einwilligungsfrage, Alternativen und Code.</p>
+  <p>Markierung: <span class="level critical">nur nach Einwilligung</span>, <span class="level warn">meist Einwilligung</span>, <span class="level info">datenschutzfreundlich</span>.</p>
+  ${CATS.map((c) => { const l = SERVICES.filter((s) => s.cat === c); return l.length ? `<h2>${esc(c)}</h2><ul class="cols">${l.map((s) => `<li><a href="/dienste/${s.id}">${esc(s.name)}</a> <span class="level ${s.level}" aria-label="${LEVEL[s.level][0]}">${s.level === "critical" ? "●" : s.level === "warn" ? "◐" : "○"}</span></li>`).join("")}</ul>` : ""; }).join("")}
+  ${cta()}</div>` }));
+
+// ---------- Ratgeber ----------
+for (const g of GUIDES) {
+  const path = `/ratgeber/${g.slug}`;
+  const others = GUIDES.filter((x) => x.slug !== g.slug).slice(0, 6);
+  const body = `<p class="crumbs"><a href="/">Start</a> / <a href="/ratgeber/">Ratgeber</a></p>
+<article class="article"><h1>${esc(g.title)}</h1><p class="lede">${esc(g.desc)}</p>${g.body}
+${g.faq?.length ? `<h2>Kurz beantwortet</h2>${g.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` : ""}
+${cta()}
+<h2>Weiterlesen</h2><ul>${others.map((x) => `<li><a href="/ratgeber/${x.slug}">${esc(x.title)}</a></li>`).join("")}</ul>
+<p class="updated">Stand: ${STAND}. Allgemeine Information, keine Rechtsberatung.</p></article>`;
+  writeFileSync(`${OUT}/ratgeber/${g.slug}.html`, page({ path, title: g.title, desc: g.desc, body, active: "guides", schema: [crumbs([["Start", "/"], ["Ratgeber", "/ratgeber/"], [g.title, path]]), ...(g.faq?.length ? [faq(g.faq)] : [])] }));
+}
+writeFileSync(`${OUT}/ratgeber/index.html`, page({ path: "/ratgeber/", title: "Ratgeber: Cookie-Banner, Tracking, Impressum, Barrierefreiheit", desc: "Kurze, aktuelle Anleitungen zu den häufigsten Funden im DSGVO-Check.", active: "guides",
+  body: `<div class="hub article"><h1>Ratgeber</h1><p class="lede">Zu jedem häufigen Fund eine kurze Anleitung: was das Problem ist, was die Rechtslage sagt und wie du es behebst.</p>${GUIDES.map((g) => `<h2><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></h2><p>${esc(g.desc)}</p>`).join("")}${cta()}</div>` }));
+
+// ---------- Startseite ----------
+const navGuides = GUIDES.map((g) => `<li><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></li>`).join("");
+const clientCfg = { offer: cfg.offer, partners: cfg.partners };
+writeFileSync(`${OUT}/index.html`, readFileSync("src/index.html", "utf8")
+  .replaceAll("{{SITE}}", SITE).replaceAll("{{VERSION}}", VERSION).replaceAll("{{SERVICE_COUNT}}", String(SERVICES.length))
+  .replace("{{NAV_GUIDES}}", navGuides).replace("{{HEADER}}", header("home")).replace("{{FOOTER}}", footer)
+  .replace("{{CONFIG}}", JSON.stringify(clientCfg).replace(/</g, "\\u003c")));
+
+// ---------- Eigene Rechtstexte (Vorlagen) ----------
+const op = cfg.operator || {};
+const filled = op.name && op.address && op.email;
+const ph = (v, label) => (v ? esc(v) : `<mark>[${label} eintragen]</mark>`);
+writeFileSync(`${OUT}/impressum.html`, page({ path: "/impressum", title: "Impressum", desc: "Impressum des DSGVO-Schnellchecks.", noindex: !filled, body: `<article class="article"><h1>Impressum</h1>
+<p>Angaben gemäß § 5 DDG</p><p>${ph(op.name, "Name")}<br>${ph(op.address, "Straße, PLZ Ort").replaceAll(", ", "<br>")}</p>
+<p>E-Mail: ${ph(op.email, "E-Mail")}${op.phone ? `<br>Telefon: ${esc(op.phone)}` : ""}</p>${op.vat ? `<p>Umsatzsteuer-ID: ${esc(op.vat)}</p>` : ""}
+<p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: ${ph(op.name, "Name")}</p></article>` }));
+writeFileSync(`${OUT}/datenschutz.html`, page({ path: "/datenschutz", title: "Datenschutzerklärung", desc: "Wie der DSGVO-Schnellcheck mit Daten umgeht.", noindex: !filled, body: `<article class="article"><h1>Datenschutzerklärung</h1>
+<p class="notice">Vorlage – bitte vor dem Livegang prüfen und an deine tatsächliche Einrichtung anpassen.</p>
+<h2>Verantwortlicher</h2><p>${ph(op.name, "Name")}, ${ph(op.address, "Anschrift")}, ${ph(op.email, "E-Mail")}</p>
+<h2>Kein Tracking</h2><p>Diese Website setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und lädt keine Inhalte von Drittanbietern. Schriften liegen auf unserem Server. Im lokalen Speicher deines Browsers merken wir uns nur, welche Befunde du als erledigt markiert hast und welchen Namen du für „Bericht für“ eingegeben hast; diese Daten verlassen deinen Browser nicht.</p>
+<h2>Hosting und Server-Logs</h2><p>Die Website wird bei ${ph(op.hoster, "Hoster, z. B. Netlify, Inc., USA")} betrieben. Beim Aufruf verarbeitet der Hoster technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse, um die Seite auszuliefern und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). ${ph(op.hosterTransfer, "Grundlage der Drittlandübermittlung, z. B. DPF-Zertifizierung oder Standardvertragsklauseln")}.</p>
+<h2>Durchführung des Checks</h2><p>Wenn du eine Domain prüfen lässt, öffnet ein ${ph(op.browserService, "Browser-Dienst, z. B. Browserless (Region Amsterdam) oder eigener Server")} die angegebene Website. Gespeichert werden die geprüfte Adresse, das Prüfergebnis und ein Screenshot der Startseite – für ${ph(op.retentionDays || "30", "Anzahl")} Tage, damit du den Bericht per Link abrufen kannst. Speicherort: ${ph(op.storage, "z. B. Netlify Blobs, Region Frankfurt")}.</p>
+<p>Zur Missbrauchsabwehr zählen wir Prüfungen pro Anschluss und Stunde. Dafür wird deine IP-Adresse zusammen mit einem geheimen Wert gehasht; der Hash wird nach spätestens einem Tag gelöscht, die IP-Adresse selbst wird nicht gespeichert (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h2>Deine Rechte</h2><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO). Speicherdauer: siehe oben.</p>
+<p class="updated">Stand: ${STAND}</p></article>` }));
+if (!filled) console.warn("⚠  src/config.json → operator ist leer: Impressum und Datenschutzerklärung sind Vorlagen (noindex). Vor dem Livegang ausfüllen!");
+
+writeFileSync(`${OUT}/404.html`, page({ path: "/404", title: "Seite nicht gefunden", desc: "Diese Seite gibt es nicht.", noindex: true, body: `<h1>Diese Seite gibt es nicht</h1><p>Vielleicht hilft die Startseite weiter – oder prüf direkt deine Website:</p>${cta("Website prüfen")}` }));
+
+// ---------- Sitemap & robots ----------
+const urls = ["/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
+writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("")}</urlset>\n`);
+writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
+console.log(`✓ Build: ${urls.length} Seiten in der Sitemap (${SERVICES.length} Dienste, ${GUIDES.length} Ratgeber), Basis-URL ${SITE}`);

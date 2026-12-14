@@ -1,0 +1,25 @@
+{
+  "operator": {
+    "name": "",
+    "address": "",
+    "email": "",
+    "phone": "",
+    "vat": "",
+    "hoster": "Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, USA",
+    "hosterTransfer": "",
+    "browserService": "Browserless (Region Amsterdam)",
+    "storage": "Netlify Blobs, Region Frankfurt (eu-central-1)",
+    "retentionDays": "30"
+  },
+  "offer": {
+    "title": "Soll ich das für dich beheben?",
+    "text": "Ich setze die Punkte aus dem Bericht um: Consent-Tool richtig einstellen, Schriften lokal einbinden, Embeds auf Zwei-Klick umstellen, Rechtstexte abgleichen. Festpreis nach kurzem Blick auf deine Seite.",
+    "button": "Angebot anfragen",
+    "url": ""
+  },
+  "partners": [
+    { "name": "", "url": "", "text": "Rechtstexte mit Update-Service und Abmahnschutz", "cats": ["legal"] },
+    { "name": "", "url": "", "text": "Consent-Tool, das Skripte vor der Einwilligung blockiert", "cats": ["consent"] },
+    { "name": "", "url": "", "text": "Barrierefreiheits-Audit nach BFSG", "cats": ["a11y"] }
+  ]
+}
