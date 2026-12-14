@@ -25,6 +25,7 @@ let pollCtl = null;
 // ---------- Ablauf ----------
 async function start(url, fresh) {
   if (pollCtl) pollCtl.abort();
+  endChat();
   setBusy(true);
   $("#intro")?.setAttribute("hidden", "");
   showProgress("queued", "browser");
@@ -58,20 +59,82 @@ async function poll(id) {
 
 function setBusy(b) { const g = $("#go"); if (g) { g.disabled = b; g.textContent = b ? "Wird geprüft …" : "Website prüfen"; } }
 
+// ---------- Live-Chat während der Messung ----------
+const CHAT = {
+  queued: (h) => [`Alles klar, ich prüfe ${h || "deine Website"}. Du bist gleich dran – ich starte dafür einen frischen Browser ohne Cookies, wie bei einem neuen Besucher.`],
+  open: (h) => [`${h || "Die Seite"} ist geöffnet. Ab jetzt protokolliere ich jede einzelne Anfrage, jedes Cookie und den lokalen Speicher – noch bevor jemand irgendetwas anklickt.`],
+  banner: () => ["Ich suche den Cookie-Banner und scrolle einmal durch die Seite. Viele Tracker und Videos laden erst beim Scrollen nach.", "Jetzt schaue ich, ob „Ablehnen“ gleichwertig neben „Akzeptieren“ steht und ob Häkchen schon vorausgewählt sind."],
+  reject: () => ["Ich klicke auf „Ablehnen“ und beobachte, ob danach trotzdem Daten an Google, Meta & Co. fließen. Das ist der Punkt, an dem die meisten Seiten durchfallen.", "Parallel öffne ich eine zweite, frische Sitzung und klicke „Akzeptieren“ – so sehe ich, welche Dienste korrekt erst nach dem Okay starten."],
+  a11y: () => ["Barrierefreiheit: Ich lasse einen automatischen Test nach WCAG 2.2 über die Startseite laufen (Kontraste, Alternativtexte, Beschriftungen)."],
+  source: (h) => [`Ich lade den Quelltext von ${h || "der Seite"} und suche nach eingebundenen Diensten.`],
+  legal: () => ["Jetzt lese ich Impressum und Datenschutzerklärung: Pflichtangaben nach § 5 DDG und Art. 13 DSGVO, veraltete Verweise wie TMG oder Privacy Shield.", "Jeder gemessene Dienst wird mit der Datenschutzerklärung abgeglichen – steht drin, was wirklich lädt?"],
+  extras: () => ["Kurzer Sicherheitscheck: Leitet http:// sauber auf https:// um, sind die wichtigen Sicherheits-Header gesetzt?"],
+  analyze: () => ["Ich werte alles aus und gewichte die Funde. Gleich hast du deinen Bericht mit Beweisen und Code zum Beheben."],
+};
+let chat = null;
+const mmss = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function scrollToOut() {
+  const el = $("#out");
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + scrollY - 90;
+  scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 function showProgress(step, mode, host) {
   const steps = mode === "source" ? STEPS_SOURCE : STEPS_BROWSER;
   const i = Math.max(0, steps.findIndex(([k]) => k === step));
-  $("#out").innerHTML = `<div class="progress" role="status"><b>${host ? esc(host) + " wird geprüft" : "Prüfung läuft"}</b> <span class="muted">– das dauert meist 20 bis 60 Sekunden.</span>
-    <ol>${steps.slice(1).map(([k, t], j) => `<li class="${j + 1 < i ? "done" : j + 1 === i ? "now" : ""}">${t}</li>`).join("")}</ol></div>`;
+  document.body.classList.add("scanning");
+  if (!chat || !$("#out .chat")) {
+    clearInterval(chat?.timer);
+    chat = { t0: Date.now(), posted: new Set(), host };
+    $("#out").innerHTML = `<section class="chat" aria-label="Live-Protokoll der Prüfung">
+      <header class="chat-head"><span class="live"><i></i>Live</span><b class="chat-title">${host ? esc(host) + " wird geprüft" : "Prüfung läuft"}</b><span class="chat-time" aria-hidden="true">0:00</span></header>
+      <div class="chat-bar" aria-hidden="true"><i></i></div>
+      <ol class="chat-log" role="log" aria-live="polite"></ol>
+      <div class="chat-typing" aria-hidden="true"><span></span><span></span><span></span><em></em></div>
+    </section>`;
+    chat.timer = setInterval(() => { const t = $("#out .chat-time"); if (t) t.textContent = mmss(Date.now() - chat.t0); else clearInterval(chat.timer); }, 1000);
+    scrollToOut();
+  }
+  if (host && !chat.host) { chat.host = host; const t = $("#out .chat-title"); if (t) t.textContent = host + " wird geprüft"; }
+  const log = $("#out .chat-log");
+  for (let j = 0; j <= i; j++) {
+    const k = steps[j][0];
+    if (chat.posted.has(k)) continue;
+    chat.posted.add(k);
+    if (j < i) addMsg(log, "✓ " + steps[j][1], "sys");
+    else (CHAT[k]?.(chat.host) || [steps[j][1]]).forEach((m, n) => setTimeout(() => addMsg(log, m), n * 1600));
+  }
+  const bar = $("#out .chat-bar i");
+  if (bar) bar.style.width = Math.round(((i + 0.5) / steps.length) * 100) + "%";
+  const ty = $("#out .chat-typing em");
+  if (ty) ty.textContent = steps[i][1] + " …";
 }
 
+function addMsg(log, text, cls = "") {
+  if (!log?.isConnected) return;
+  const li = document.createElement("li");
+  li.className = "msg " + cls;
+  li.innerHTML = `<span class="who">${cls === "sys" ? "" : "Scanner"}</span><p>${esc(text)}</p><time>${mmss(Date.now() - (chat?.t0 || Date.now()))}</time>`;
+  log.append(li);
+  log.scrollTop = log.scrollHeight;
+  const r = log.closest(".chat").getBoundingClientRect();
+  if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 24, behavior: "smooth" });
+}
+
+function endChat() { clearInterval(chat?.timer); chat = null; document.body.classList.remove("scanning"); }
+
 function showError(msg, url) {
+  endChat();
   $("#out").innerHTML = `<div class="notice err" role="alert"><p><b>${esc(msg)}</b></p>${url ? `<button class="btn quiet" type="button" data-retry="${esc(url)}">Noch einmal versuchen</button>` : ""}</div>`;
   $("#intro")?.removeAttribute("hidden");
 }
 
 // ---------- Bericht ----------
 function render(r) {
+  const wasScanning = !!chat;
+  endChat();
   current = r;
   const bad = r.findings.filter((x) => x.severity === "critical" || x.severity === "warn");
   const info = r.findings.filter((x) => x.severity === "info");
@@ -130,6 +193,7 @@ function render(r) {
   $("#intro")?.setAttribute("hidden", "");
   document.body.classList.add("has-report");
   updatePrintHead();
+  if (wasScanning) scrollToOut();
 }
 
 function renderLog(r) {
