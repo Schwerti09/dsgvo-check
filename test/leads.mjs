@@ -8,7 +8,7 @@ const dir = mkdtempSync(join(tmpdir(), "dsc-leads-"));
 process.env.STORE = "file";
 process.env.DATA_DIR = dir;
 const { getStoreAuto } = await import("../lib/store.mjs");
-const { addLead, leadsEnabled, leadsCsv, adminOk } = await import("../lib/leads.mjs");
+const { addLead, addMessage, adminData, messagesCsv, leadsEnabled, leadsCsv, adminOk } = await import("../lib/leads.mjs");
 const store = await getStoreAuto();
 const ok = { email: "Anna@Example.org", plan: "monitoring", site: "https://www.beispiel.de/kontakt", consent: true };
 const rejects = async (body, re, opts = {}) => {
@@ -47,6 +47,24 @@ try {
   for (let i = 0; i < 5; i++) await addLead(ok, { store, ip: "7.7.7.7", enabled: true });
   await assert.rejects(addLead(ok, { store, ip: "7.7.7.7", enabled: true }), (e) => e.status === 429);
 
+  // Kontaktanfragen
+  const m = { topic: "Frage zum Check", name: "  Max   Muster ", email: "max@example.org", text: "Hallo,\nwarum fehlt mein Impressum?" };
+  await assert.rejects(addMessage(m, { store, ip: "8.8.8.8", enabled: false }), (e) => e.status === 503);
+  await assert.rejects(addMessage({ ...m, text: "kurz" }, { store, ip: "8.8.8.8", enabled: true }), /mindestens 10/);
+  await assert.rejects(addMessage({ ...m, text: "x".repeat(4001) }, { store, ip: "8.8.8.8", enabled: true }), /zu lang/);
+  await assert.rejects(addMessage({ ...m, email: "nein" }, { store, ip: "8.8.8.8", enabled: true }), /E-Mail/);
+  await addMessage({ ...m, website_url: "bot" }, { store, ip: "8.8.8.8", enabled: true });
+  assert.equal((await store.list("msg/")).length, 0, "Honeypot darf nichts speichern");
+  let note = null;
+  await addMessage({ ...m, topic: "<script>" }, { store, ip: "8.8.8.8", enabled: true, notify: async (x) => { note = x; } });
+  const ad = await adminData(store);
+  assert.equal(ad.messages.length, 1);
+  assert.equal(ad.messages[0].name, "Max Muster");
+  assert.equal(ad.messages[0].topic, "Sonstiges", "unbekanntes Anliegen wird zu Sonstiges");
+  assert.equal(note.kind, "msg"); assert.equal(note.email, undefined, "Hinweis enthält keine Kontaktdaten");
+  assert.ok(ad.leads.length >= 2);
+  assert.match(await messagesCsv(store), /"Hallo,\nwarum fehlt mein Impressum\?"/);
+
   delete process.env.ADMIN_KEY;
   assert.equal(adminOk("irgendwas"), false, "ohne ADMIN_KEY kein Zugriff");
   process.env.ADMIN_KEY = "kurz";
@@ -54,7 +72,7 @@ try {
   process.env.ADMIN_KEY = "a".repeat(32);
   assert.equal(adminOk("a".repeat(32)), true);
   assert.equal(adminOk("b".repeat(32)), false);
-  console.log("✓ Vormerken: Freischaltung, Eingabeprüfung, Honeypot, Rate-Limit, CSV ohne Formel-Injektion, Admin-Schlüssel");
+  console.log("✓ Vormerken: Freischaltung, Eingabeprüfung, Honeypot, Rate-Limit, CSV ohne Formel-Injektion, Admin-Schlüssel; Kontakt: Prüfung, Honeypot, Hinweis ohne Daten");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

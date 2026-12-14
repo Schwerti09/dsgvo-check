@@ -6,7 +6,7 @@ import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { getStoreAuto } from "./lib/store.mjs";
 import { startJob, runJob, getJob, validId, cleanup, startWatch } from "./lib/jobs.mjs";
-import { addLead, leadsEnabled, adminOk, leadsCsv, webhookNotify } from "./lib/leads.mjs";
+import { addLead, addMessage, leadsEnabled, adminOk, adminData, leadsCsv, messagesCsv, webhookNotify } from "./lib/leads.mjs";
 import { readFileSync } from "node:fs";
 
 process.env.STORE ||= "file";
@@ -86,15 +86,17 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=604800, immutable", ...SEC });
       return res.end(img);
     }
-    if (p === "/api/lead" && req.method === "POST") {
+    if ((p === "/api/lead" || p === "/api/contact") && req.method === "POST") {
       const cfg = JSON.parse(readFileSync(process.env.DSC_CONFIG || "src/config.json", "utf8"));
-      try { return json(res, 200, await addLead(await body(req), { store, ip: clientIp(req), enabled: leadsEnabled(cfg), notify: webhookNotify() })); }
+      const opts = { store, ip: clientIp(req), enabled: leadsEnabled(cfg), notify: webhookNotify() };
+      try { const b = await body(req); return json(res, 200, p === "/api/contact" ? await addMessage(b, opts) : await addLead(b, opts)); }
       catch (e) { return json(res, e.status || 500, { error: e.status ? e.message : "Speichern fehlgeschlagen." }); }
     }
-    if (p === "/api/leads" && req.method === "GET") {
-      if (!adminOk(url.searchParams.get("key"))) { res.writeHead(403); return res.end("Nicht erlaubt"); }
+    if ((p === "/api/leads" || p === "/api/admin") && req.method === "GET") {
+      if (!adminOk(req.headers["x-admin-key"] || url.searchParams.get("key"))) return json(res, 403, { error: "Schlüssel falsch." });
+      if (p === "/api/admin") return json(res, 200, await adminData(store));
       res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", ...SEC });
-      return res.end(await leadsCsv(store));
+      return res.end(url.searchParams.get("type") === "messages" ? await messagesCsv(store) : await leadsCsv(store));
     }
     if ((m = p.match(/^\/api\/live\/([a-z0-9]+)\/(\d{1,2})$/)) && req.method === "GET") {
       const img = validId(m[1]) ? await store.getBin(`live/${m[1]}/${+m[2]}`) : null;

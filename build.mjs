@@ -8,7 +8,7 @@ import { LAWS, RULINGS } from "./lib/sources.mjs";
 import { WISSEN } from "./lib/wissen.mjs";
 import { MODULES, BRANCHES, EFFORT_MIN } from "./lib/checklist.mjs";
 import { PLANS, PRICING_FAQ } from "./lib/pricing.mjs";
-import { leadsEnabled } from "./lib/leads.mjs";
+import { leadsEnabled, TOPICS } from "./lib/leads.mjs";
 
 const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -21,19 +21,20 @@ const OUT = "public";
 const HAS_STUDY = existsSync("study/results.json");
 // Preise, Agenturseite und Vormerken gehen erst live, wenn Betreiberdaten (Impressum) eingetragen sind
 const LEADS = leadsEnabled(cfg);
+const op0 = cfg.operator || {};
 
 if (existsSync(OUT)) rmSync(OUT, { recursive: true });
 mkdirSync(OUT + "/dienste", { recursive: true });
 mkdirSync(OUT + "/ratgeber", { recursive: true });
 cpSync("src/fonts", OUT + "/fonts", { recursive: true });
-for (const f of ["style.css", "app.js", "fx.js", "checklist.js", "lead.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
+for (const f of ["style.css", "app.js", "fx.js", "checklist.js", "lead.js", "admin.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
 
 const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-8 16 16)"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="10" stroke-width="1.4"/><path d="M11 16.5l3.4 3.4 6.8-7.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>g{stroke:#1b2a4a}@media(prefers-color-scheme:dark){g{stroke:#e8eef8}}</style>${LOGO.replace(/<svg[^>]*>|<\/svg>/g, "").replace("currentColor", "#1b2a4a")}</svg>`);
 
 const header = (active) => `<header class="top"><div class="in"><a class="brand" href="/">${LOGO}DSGVO-Schnellcheck</a><nav aria-label="Hauptnavigation">
   <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/checkliste/"${active === "checklist" ? ' aria-current="page"' : ""}>Checkliste</a><a href="/wissen/"${active === "wissen" ? ' aria-current="page"' : ""}>Wissen</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a>${HAS_STUDY ? `<a href="/studie/"${active === "study" ? ' aria-current="page"' : ""}>Studie</a>${LEADS ? `<a href="/preise/"${active === "pricing" ? ' aria-current="page"' : ""}>Preise</a>` : ""}` : ""}</nav></div></header>`;
-const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a>${LEADS ? '<a href="/preise/">Preise</a><a href="/agenturen/">Für Agenturen</a>' : ""}<a href="/ratgeber/">Ratgeber</a><a href="/checkliste/">DSGVO-Checkliste</a><a href="/wissen/">DSGVO verstehen</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/quellen/">Gesetze &amp; Urteile</a><a href="/?demo">Beispielbericht</a></nav>
+const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a>${LEADS ? '<a href="/kontakt/">Kontakt</a><a href="/preise/">Preise</a><a href="/agenturen/">Für Agenturen</a>' : ""}<a href="/ratgeber/">Ratgeber</a><a href="/checkliste/">DSGVO-Checkliste</a><a href="/wissen/">DSGVO verstehen</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/quellen/">Gesetze &amp; Urteile</a><a href="/?demo">Beispielbericht</a></nav>
   <p>Technischer Check ohne Tracking, ohne Cookies, ohne externe Schriften. Keine Rechtsberatung.</p></div></footer>`;
 const cta = (label = "Deine Website messen") => `<section class="cta"><h2>${label}</h2><p>Der Schnellcheck öffnet deine Seite im echten Browser und zeigt, was vor der Einwilligung lädt.</p>
   <form class="check" action="/" method="get"><label class="skip" for="cta-u">Domain</label><input type="text" id="cta-u" name="url" placeholder="deine-domain.de" required><button class="btn">Website prüfen</button></form></section>`;
@@ -279,6 +280,31 @@ ${leadForm("agentur")}
     schema: [crumbs([["Start", "/"], ["Preise", "/preise/"], ["Für Agenturen", "/agenturen/"]]), faq(AG_FAQ)] }));
 }
 
+// ---------- Kontakt und Admin ----------
+{
+  mkdirSync(OUT + "/kontakt", { recursive: true });
+  writeFileSync(OUT + "/kontakt/index.html", page({ path: "/kontakt/", title: "Kontakt: Fragen zum DSGVO-Schnellcheck", noindex: !LEADS, scripts: ["lead.js"],
+    desc: "Frage zum Check, Fehler im Bericht oder Interesse an Monitoring und Agenturpaket? Schreib uns über das Kontaktformular.",
+    body: `<p class="crumbs"><a href="/">Start</a> / Kontakt</p><div class="article">
+<h1>Kontakt</h1><p class="lede">Frage zum Check, ein Fund, der nicht stimmt, oder Interesse an einem Paket? Schreib uns – wir antworten per E-Mail, in der Regel innerhalb von zwei Werktagen.</p>
+<section class="lead"><form class="lead-form" id="contact-form" novalidate><fieldset${LEADS ? "" : " disabled"}><legend class="skip">Kontaktformular</legend>
+<div class="lf-row"><label for="cf-topic">Worum geht es?</label><select id="cf-topic" name="topic">${TOPICS.map((t) => `<option>${esc(t)}</option>`).join("")}</select></div>
+<div class="lf-row"><label for="cf-name">Name <small>(optional)</small></label><input type="text" id="cf-name" name="name" maxlength="100" autocomplete="name"></div>
+<div class="lf-row"><label for="cf-email">E-Mail für die Antwort</label><input type="email" id="cf-email" name="email" required maxlength="254" autocomplete="email"></div>
+<div class="lf-row"><label for="cf-text">Nachricht</label><textarea id="cf-text" name="text" required minlength="10" maxlength="4000" rows="7"></textarea><small class="lf-count" id="cf-count" aria-live="off">0 / 4000</small></div>
+<div class="hp" aria-hidden="true"><label for="cf-hp">Bitte leer lassen</label><input type="text" id="cf-hp" name="website_url" tabindex="-1" autocomplete="off"></div>
+<p class="muted">Wir nutzen deine Angaben nur, um deine Anfrage zu beantworten, und löschen sie nach spätestens 6 Monaten. Mehr in der <a href="/datenschutz#kontakt">Datenschutzerklärung</a>.</p>
+<button class="btn" type="submit">Nachricht senden</button></fieldset>
+<p class="lf-msg" id="cf-msg" role="status" aria-live="polite"></p></form></section>
+<p>Lieber per E-Mail? ${op0.email ? `<a href="mailto:${esc(op0.email)}">${esc(op0.email)}</a>` : "Die Adresse steht im <a href=\"/impressum\">Impressum</a>"}.</p></div>`,
+    schema: [crumbs([["Start", "/"], ["Kontakt", "/kontakt/"]])] }));
+  mkdirSync(OUT + "/admin", { recursive: true });
+  writeFileSync(OUT + "/admin/index.html", page({ path: "/admin/", title: "Verwaltung", desc: "Vormerkungen und Kontaktanfragen.", noindex: true, scripts: ["admin.js"],
+    body: `<div class="article admin"><h1>Verwaltung</h1><p class="lede">Vormerkungen und Kontaktanfragen. Der Schlüssel bleibt nur in diesem Browser-Tab gespeichert.</p>
+<form class="lead-form admin-login" id="admin-login"><div class="lf-row"><label for="ad-key">Admin-Schlüssel</label><input type="password" id="ad-key" autocomplete="current-password" required></div><button class="btn" type="submit">Anzeigen</button><p class="lf-msg" id="ad-msg" role="status" aria-live="polite"></p></form>
+<div id="ad-out"></div></div>` }));
+}
+
 // ---------- Eigene Rechtstexte (Vorlagen) ----------
 const op = cfg.operator || {};
 const filled = op.name && op.address && op.email;
@@ -286,6 +312,7 @@ const ph = (v, label) => (v ? esc(v) : `<mark>[${label} eintragen]</mark>`);
 writeFileSync(`${OUT}/impressum.html`, page({ path: "/impressum", title: "Impressum", desc: "Impressum des DSGVO-Schnellchecks.", noindex: !filled, body: `<article class="article"><h1>Impressum</h1>
 <p>Angaben gemäß § 5 DDG</p><p>${ph(op.name, "Name")}<br>${ph(op.address, "Straße, PLZ Ort").replaceAll(", ", "<br>")}</p>
 <p>E-Mail: ${ph(op.email, "E-Mail")}${op.phone ? `<br>Telefon: ${esc(op.phone)}` : ""}</p>${op.vat ? `<p>Umsatzsteuer-ID: ${esc(op.vat)}</p>` : ""}
+${filled ? `<p>Kontaktformular: <a href="/kontakt/">${esc(SITE.replace(/^https?:\/\//, ""))}/kontakt/</a></p>` : ""}
 <p>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV: ${ph(op.name, "Name")}</p></article>` }));
 writeFileSync(`${OUT}/datenschutz.html`, page({ path: "/datenschutz", title: "Datenschutzerklärung", desc: "Wie der DSGVO-Schnellcheck mit Daten umgeht.", noindex: !filled, body: `<article class="article"><h1>Datenschutzerklärung</h1>
 ${filled ? "" : `<p class="notice">Vorlage – bitte vor dem Livegang prüfen und an deine tatsächliche Einrichtung anpassen.</p>`}
@@ -294,6 +321,7 @@ ${filled ? "" : `<p class="notice">Vorlage – bitte vor dem Livegang prüfen un
 <h2>Hosting und Server-Logs</h2><p>Die Website wird bei ${ph(op.hoster, "Hoster, z. B. Netlify, Inc., USA")} betrieben. Beim Aufruf verarbeitet der Hoster technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse, um die Seite auszuliefern und abzusichern (Art. 6 Abs. 1 lit. f DSGVO). ${ph(op.hosterTransfer, "Grundlage der Drittlandübermittlung, z. B. DPF-Zertifizierung oder Standardvertragsklauseln")}.</p>
 <h2>Durchführung des Checks</h2><p>Wenn du eine Domain prüfen lässt, öffnet ein Browser-Dienst (${ph(op.browserService, "z. B. Browserless, Region Amsterdam, oder eigener Server")}) die angegebene Website. Gespeichert werden die geprüfte Adresse, das Prüfergebnis und ein Screenshot der Startseite – für ${ph(op.retentionDays || "30", "Anzahl")} Tage, damit du den Bericht per Link abrufen kannst. Für die Live-Ansicht „Agent in Aktion“ speichern wir außerdem bis zu 32 Bildschirmfotos der geprüften Seiten (Startseite, Cookie-Banner, Impressum, Datenschutzerklärung) für 2 Tage; sie zeigen nur, was jeder Besucher öffentlich sieht. Speicherort: ${ph(op.storage, "z. B. Netlify Blobs, Region Frankfurt")}.</p>
 <p>Zur Missbrauchsabwehr zählen wir Prüfungen pro Anschluss und Stunde. Dafür wird deine IP-Adresse zusammen mit einem geheimen Wert gehasht; der Hash wird nach spätestens einem Tag gelöscht, die IP-Adresse selbst wird nicht gespeichert (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<h2 id="kontakt">Kontaktformular</h2><p>Wenn du uns über das Kontaktformular schreibst, speichern wir dein Anliegen, deine E-Mail-Adresse, optional deinen Namen, deine Nachricht und den Zeitpunkt, um deine Anfrage zu beantworten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, wenn deine Anfrage auf einen Vertrag zielt, sonst unser berechtigtes Interesse, Anfragen zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Speicherort: ${ph(op.storage, "z. B. Netlify Blobs, Region Frankfurt")}. Wir löschen Anfragen nach spätestens 6 Monaten, sofern keine gesetzliche Aufbewahrungspflicht besteht. Gegen Missbrauch gilt dieselbe Begrenzung pro Anschluss wie beim Vormerken.</p>
 <h2 id="vormerken">Vormerken für Pakete</h2><p>Wenn du dich für ein Paket vormerkst, speichern wir deine E-Mail-Adresse, das gewünschte Paket und – falls angegeben – deine Domain und die Zahl deiner Kunden-Domains, zusammen mit dem Zeitpunkt. Zweck: dich einmalig zu informieren, wenn das Paket buchbar ist. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die du jederzeit per E-Mail an ${ph(op.email, "E-Mail")} widerrufen kannst. Speicherort: ${ph(op.storage, "z. B. Netlify Blobs, Region Frankfurt")}. Wir löschen den Eintrag nach der Startnachricht, spätestens nach 12 Monaten. Zum Schutz vor Missbrauch zählen wir Anfragen pro Anschluss und Stunde über einen Hash der IP-Adresse, der nach spätestens einem Tag gelöscht wird.</p>
 <h2>Deine Rechte</h2><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO). Speicherdauer: siehe oben.</p>
 <p class="updated">Stand: ${STAND}</p></article>` }));
@@ -302,7 +330,7 @@ if (!filled) console.warn("⚠  src/config.json → operator ist leer: Impressum
 writeFileSync(`${OUT}/404.html`, page({ path: "/404", title: "Seite nicht gefunden", desc: "Diese Seite gibt es nicht.", noindex: true, body: `<h1>Diese Seite gibt es nicht</h1><p>Vielleicht hilft die Startseite weiter – oder prüf direkt deine Website:</p>${cta("Website prüfen")}` }));
 
 // ---------- Sitemap & robots ----------
-const urls = ["/", ...(LEADS ? ["/preise/", "/agenturen/"] : []), "/checkliste/", ...BRANCHES.map((x) => `/checkliste/${x.slug}`), "/wissen/", ...WISSEN.map((w) => `/wissen/${w.slug}`), ...(study ? ["/studie/"] : []), "/quellen/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
+const urls = ["/", ...(LEADS ? ["/preise/", "/agenturen/", "/kontakt/"] : []), "/checkliste/", ...BRANCHES.map((x) => `/checkliste/${x.slug}`), "/wissen/", ...WISSEN.map((w) => `/wissen/${w.slug}`), ...(study ? ["/studie/"] : []), "/quellen/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("")}</urlset>\n`);
 // llms.txt: kompakte Übersicht für KI-Assistenten (https://llmstxt.org)
 writeFileSync(`${OUT}/llms.txt`, `# DSGVO-Schnellcheck
@@ -340,5 +368,5 @@ ${GUIDES.map((g) => `- [${g.title}](${SITE}/ratgeber/${g.slug}): ${g.desc}`).joi
 
 ${SERVICES.map((s) => `- [${s.name}](${SITE}/dienste/${s.id}): ${s.vendor}, ${s.region}, Einwilligung: ${LEVEL[s.level][0]}`).join("\n")}
 `);
-writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
+writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`✓ Build: ${urls.length} Seiten in der Sitemap (${SERVICES.length} Dienste, ${GUIDES.length} Ratgeber), Basis-URL ${SITE}`);
