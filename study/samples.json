@@ -1,0 +1,12 @@
+{
+  "staedte": {
+    "label": "Websites der 80 größten deutschen Städte",
+    "short": "Großstädte",
+    "domains": ["berlin.de","hamburg.de","stadt.muenchen.de","stadt-koeln.de","frankfurt.de","stuttgart.de","duesseldorf.de","leipzig.de","dortmund.de","essen.de","bremen.de","dresden.de","hannover.de","nuernberg.de","duisburg.de","bochum.de","wuppertal.de","bielefeld.de","bonn.de","stadt-muenster.de","mannheim.de","karlsruhe.de","augsburg.de","wiesbaden.de","moenchengladbach.de","gelsenkirchen.de","aachen.de","braunschweig.de","kiel.de","chemnitz.de","halle.de","magdeburg.de","freiburg.de","krefeld.de","mainz.de","luebeck.de","erfurt.de","oberhausen.de","rostock.de","kassel.de","hagen.de","potsdam.de","saarbruecken.de","hamm.de","ludwigshafen.de","oldenburg.de","muelheim-ruhr.de","osnabrueck.de","leverkusen.de","darmstadt.de","heidelberg.de","solingen.de","regensburg.de","herne.de","paderborn.de","neuss.de","ingolstadt.de","offenbach.de","fuerth.de","wuerzburg.de","ulm.de","heilbronn.de","pforzheim.de","wolfsburg.de","goettingen.de","bottrop.de","reutlingen.de","koblenz.de","bremerhaven.de","recklinghausen.de","erlangen.de","bergischgladbach.de","remscheid.de","jena.de","trier.de","salzgitter.de","moers.de","siegen.de","hildesheim.de","cottbus.de"]
+  },
+  "dax": {
+    "label": "Deutsche Websites von 40 DAX-Konzernen",
+    "short": "DAX-Konzerne",
+    "domains": ["adidas.de","airbus.com","allianz.de","basf.com","bayer.com","beiersdorf.de","bmw.de","brenntag.com","commerzbank.de","continental.com","covestro.com","daimlertruck.com","deutsche-bank.de","deutsche-boerse.com","dhl.de","telekom.de","eon.de","fresenius.com","hannover-re.com","heidelbergmaterials.de","henkel.de","infineon.com","mercedes-benz.de","merckgroup.com","mtu.de","munichre.com","porsche.com","porsche-se.com","qiagen.com","rheinmetall.com","rwe.com","sap.com","sartorius.com","siemens.com","siemens-energy.com","siemens-healthineers.com","symrise.com","volkswagen.de","vonovia.de","zalando.de"]
+  }
+}

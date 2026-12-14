@@ -133,3 +133,12 @@
     requestAnimationFrame(draw);
   }
 })();
+
+// Kopieren-Buttons auf Unterseiten (auf der Startseite übernimmt app.js)
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button.copy[data-copy]");
+  if (!t || document.getElementById("cfg")) return;
+  const label = t.textContent, src = document.querySelector(t.dataset.copy);
+  try { await navigator.clipboard.writeText(src.textContent); t.textContent = "Kopiert"; } catch { t.textContent = "Bitte manuell kopieren"; }
+  setTimeout(() => (t.textContent = label), 2000);
+});

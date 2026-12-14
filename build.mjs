@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, rmSync } fr
 import { SERVICES, CATS } from "./lib/catalog.mjs";
 import { GUIDES } from "./lib/guides.mjs";
 import { snippetsFor, gateSnippets } from "./lib/fixes.mjs";
+import { studyPage, studyCsv } from "./study/page.mjs";
 
 const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -12,6 +13,7 @@ const STAND = new Date().toLocaleDateString("de-DE", { month: "long", year: "num
 const cfg = JSON.parse(readFileSync("src/config.json", "utf8"));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const OUT = "public";
+const HAS_STUDY = existsSync("study/results.json");
 
 if (existsSync(OUT)) rmSync(OUT, { recursive: true });
 mkdirSync(OUT + "/dienste", { recursive: true });
@@ -23,8 +25,8 @@ const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"
 writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>g{stroke:#1b2a4a}@media(prefers-color-scheme:dark){g{stroke:#e8eef8}}</style>${LOGO.replace(/<svg[^>]*>|<\/svg>/g, "").replace("currentColor", "#1b2a4a")}</svg>`);
 
 const header = (active) => `<header class="top"><div class="in"><a class="brand" href="/">${LOGO}DSGVO-Schnellcheck</a><nav aria-label="Hauptnavigation">
-  <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a></nav></div></header>`;
-const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a><a href="/?demo">Beispielbericht</a></nav>
+  <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a>${HAS_STUDY ? `<a href="/studie/"${active === "study" ? ' aria-current="page"' : ""}>Studie</a>` : ""}</nav></div></header>`;
+const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/?demo">Beispielbericht</a></nav>
   <p>Technischer Check ohne Tracking, ohne Cookies, ohne externe Schriften. Keine Rechtsberatung.</p></div></footer>`;
 const cta = (label = "Deine Website messen") => `<section class="cta"><h2>${label}</h2><p>Der Schnellcheck öffnet deine Seite im echten Browser und zeigt, was vor der Einwilligung lädt.</p>
   <form class="check" action="/" method="get"><label class="skip" for="cta-u">Domain</label><input type="text" id="cta-u" name="url" placeholder="deine-domain.de" required><button class="btn">Website prüfen</button></form></section>`;
@@ -102,12 +104,26 @@ ${cta()}
 writeFileSync(`${OUT}/ratgeber/index.html`, page({ path: "/ratgeber/", title: "Ratgeber: Cookie-Banner, Tracking, Impressum, Barrierefreiheit", desc: "Kurze, aktuelle Anleitungen zu den häufigsten Funden im DSGVO-Check.", active: "guides",
   body: `<div class="hub article"><h1>Ratgeber</h1><p class="lede">Zu jedem häufigen Fund eine kurze Anleitung: was das Problem ist, was die Rechtslage sagt und wie du es behebst.</p>${GUIDES.map((g) => `<h2><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></h2><p>${esc(g.desc)}</p>`).join("")}${cta()}</div>` }));
 
+// ---------- Studie (eigene Messdaten) ----------
+const PUBLISHER = cfg.operator?.name ? { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/", founder: { "@type": "Person", name: cfg.operator.name } } : { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/" };
+let study = null;
+if (existsSync("study/results.json")) {
+  const R = JSON.parse(readFileSync("study/results.json", "utf8"));
+  study = { R, ...studyPage({ R, esc, cta, SITE, publisher: PUBLISHER }) };
+  mkdirSync(OUT + "/studie", { recursive: true });
+  writeFileSync(OUT + "/studie/index.html", page({ path: "/studie/", title: "DSGVO-Studie " + new Date(R.measuredTo).getFullYear() + ": Tracker vor der Einwilligung auf deutschen Websites", desc: study.desc, active: "study",
+    body: study.body.replaceAll("{{SERVICE_COUNT}}", String(SERVICES.length)), schema: [crumbs([["Start", "/"], ["Studie", "/studie/"]]), ...study.schema] }));
+  writeFileSync(OUT + "/studie/daten.csv", studyCsv(R));
+  writeFileSync(OUT + "/studie/ergebnisse.json", JSON.stringify({ ...R, license: "CC BY 4.0", source: SITE + "/studie/" }, null, 1));
+}
+
 // ---------- Startseite ----------
 const navGuides = GUIDES.map((g) => `<li><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></li>`).join("");
 const clientCfg = { offer: cfg.offer, partners: cfg.partners };
 writeFileSync(`${OUT}/index.html`, readFileSync("src/index.html", "utf8")
   .replaceAll("{{SITE}}", SITE).replaceAll("{{VERSION}}", VERSION).replaceAll("{{SERVICE_COUNT}}", String(SERVICES.length))
-  .replace("{{NAV_GUIDES}}", navGuides).replace("{{HEADER}}", header("home")).replace("{{FOOTER}}", footer)
+  .replace("{{NAV_GUIDES}}", navGuides).replace("{{STUDY}}", study ? `<section class="teaser"><p class="pill"><span class="dot" aria-hidden="true"></span>Eigene Studie · ${study.R.all.measured} Websites gemessen</p><h2>Was wir auf deutschen Websites gemessen haben</h2><ul class="keyfacts">${study.key.slice(0, 3).map((k) => `<li>${esc(k)}</li>`).join("")}</ul><p><a class="btn quiet" href="/studie/">Zur Studie mit Methodik und Daten</a></p></section>` : "")
+  .replace("{{ORG_SCHEMA}}", JSON.stringify([{ "@context": "https://schema.org", ...PUBLISHER, logo: SITE + "/favicon.svg" }, { "@context": "https://schema.org", "@type": "WebSite", name: "DSGVO-Schnellcheck", url: SITE + "/", inLanguage: "de" }]).replace(/</g, "\\u003c")).replace("{{HEADER}}", header("home")).replace("{{FOOTER}}", footer)
   .replace("{{CONFIG}}", JSON.stringify(clientCfg).replace(/</g, "\\u003c")));
 
 // ---------- Eigene Rechtstexte (Vorlagen) ----------
@@ -132,7 +148,30 @@ if (!filled) console.warn("⚠  src/config.json → operator ist leer: Impressum
 writeFileSync(`${OUT}/404.html`, page({ path: "/404", title: "Seite nicht gefunden", desc: "Diese Seite gibt es nicht.", noindex: true, body: `<h1>Diese Seite gibt es nicht</h1><p>Vielleicht hilft die Startseite weiter – oder prüf direkt deine Website:</p>${cta("Website prüfen")}` }));
 
 // ---------- Sitemap & robots ----------
-const urls = ["/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
+const urls = ["/", ...(study ? ["/studie/"] : []), "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("")}</urlset>\n`);
+// llms.txt: kompakte Übersicht für KI-Assistenten (https://llmstxt.org)
+writeFileSync(`${OUT}/llms.txt`, `# DSGVO-Schnellcheck
+
+> Kostenloser technischer DSGVO-Check für Websites im echten Browser: misst, welche Dienste vor der Einwilligung laden, testet „Ablehnen“ und „Akzeptieren“ im Cookie-Banner, liest Impressum und Datenschutzerklärung und prüft Barrierefreiheit nach WCAG 2.2. Keine Cookies, kein Tracking. Keine Rechtsberatung.
+${study ? `
+## Eigene Studie (${study.R.measuredTo})
+
+${study.key.map((k) => "- " + k).join("\n")}
+- Methodik, Grenzen und Daten (CSV, JSON, CC BY 4.0): ${SITE}/studie/
+` : ""}
+## Werkzeug
+
+- [Website prüfen](${SITE}/): Domain eingeben, Bericht mit Note, Beweisen aus der Messung und Code zum Beheben.
+- [Beispielbericht](${SITE}/?demo)
+
+## Ratgeber
+
+${GUIDES.map((g) => `- [${g.title}](${SITE}/ratgeber/${g.slug}): ${g.desc}`).join("\n")}
+
+## Dienste (${SERVICES.length})
+
+${SERVICES.map((s) => `- [${s.name}](${SITE}/dienste/${s.id}): ${s.vendor}, ${s.region}, Einwilligung: ${LEVEL[s.level][0]}`).join("\n")}
+`);
 writeFileSync(`${OUT}/robots.txt`, `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`✓ Build: ${urls.length} Seiten in der Sitemap (${SERVICES.length} Dienste, ${GUIDES.length} Ratgeber), Basis-URL ${SITE}`);

@@ -15,6 +15,7 @@
 <link rel="preload" href="/fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v={{VERSION}}">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DSGVO-Schnellcheck","url":"{{SITE}}/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"de","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<script type="application/ld+json">{{ORG_SCHEMA}}</script>
 <script type="application/json" id="cfg">{{CONFIG}}</script>
 <script src="/app.js?v={{VERSION}}" defer></script>
 <script src="/fx.js?v={{VERSION}}" defer></script>
@@ -50,6 +51,7 @@
   <div id="out" aria-live="polite"></div>
 
   <div id="intro">
+    {{STUDY}}
     <ol class="method" aria-label="So läuft die Messung ab">
       <li><b>Erster Aufruf</b><span>Alles, was lädt, bevor jemand etwas entscheidet: Anfragen, Cookies, lokaler Speicher, Screenshot. Wir scrollen auch einmal durch die Seite.</span></li>
       <li><b>„Ablehnen“</b><span>Wir klicken auf Ablehnen und prüfen, ob Tracker trotzdem weiterlaufen oder Cookies setzen.</span></li>
