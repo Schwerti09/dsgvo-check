@@ -10,7 +10,7 @@
     "build": "node build.mjs",
     "start": "node server.mjs",
     "scan": "node cli.mjs",
-    "test": "node test/ssrf.mjs && node test/legal-links.mjs && node test/run.mjs && node test/netlify.mjs",
+    "test": "node test/ssrf.mjs && node test/legal-links.mjs && node test/leads.mjs && node test/run.mjs && node test/netlify.mjs",
     "test:e2e": "node build.mjs && node test/e2e.mjs",
     "demo": "node test/run.mjs --demo && node build.mjs"
   },

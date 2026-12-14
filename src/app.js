@@ -284,6 +284,7 @@ function render(r) {
       ${cats.length > 1 ? `<div class="filters" role="group" aria-label="Nach Bereich filtern"><button type="button" aria-pressed="true" data-filter="">Alle (${bad.length})</button>${cats.map((c) => `<button type="button" aria-pressed="false" data-filter="${c}">${CAT[c]} (${bad.filter((x) => x.cat === c).length})</button>`).join("")}</div>` : ""}
       <ul class="findings" id="bad">${bad.map((x) => item(x, done)).join("")}</ul>` : `<h2>Keine offenen Punkte gefunden</h2><p>Für die geprüften Bereiche wurde nichts Kritisches gemessen. Prüfe trotzdem Unterseiten, Formulare und den Checkout.</p>`}
     ${offerBlock(bad)}
+    ${monitorBlock(r)}
     ${partnerBlock(bad)}
     ${r.fixed?.length ? `<h2>Seit der letzten Prüfung behoben</h2><ul class="fixed">${r.fixed.map((x) => `<li>${esc(x.title)}</li>`).join("")}</ul>` : ""}
     ${info.length ? `<h2>Weitere Hinweise</h2><ul class="findings">${info.map((x) => item(x, done)).join("")}</ul>` : ""}
@@ -365,6 +366,11 @@ function offerBlock(bad) {
   const o = CFG.offer;
   if (!o?.url || !bad.length) return "";
   return `<aside class="offer"><h3>${esc(o.title || "Hilfe beim Beheben")}</h3><p>${esc(o.text || "")}</p><a class="btn" href="${esc(o.url)}" rel="noopener">${esc(o.button || "Anfragen")}</a></aside>`;
+}
+// Hinweis aufs Monitoring – nur wenn Vormerken freigeschaltet ist (Betreiberdaten eingetragen)
+function monitorBlock(r) {
+  if (!CFG.leads || !r?.host) return "";
+  return `<aside class="offer mon"><h3>Damit es so bleibt: jede Woche messen lassen</h3><p>Ein Plugin-Update reicht, und ein Tracker lädt wieder vor der Einwilligung. Das Monitoring misst ${esc(r.host)} jede Woche im echten Browser und meldet sich, sobald sich etwas verschlechtert.</p><a class="btn" href="/preise/?paket=monitoring&amp;site=${encodeURIComponent(r.host)}#vormerken">Monitoring vormerken</a></aside>`;
 }
 function partnerBlock(bad) {
   const ps = (CFG.partners || []).filter((p) => p.url && p.name && bad.some((x) => (p.cats || []).includes(x.cat)));

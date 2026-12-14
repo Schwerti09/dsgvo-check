@@ -556,3 +556,38 @@ table.cmp caption { text-align: left; color: var(--ink-2); padding-bottom: .5rem
 @media (prefers-reduced-motion: reduce) { .vw-zoom { transition: none; } }
 @keyframes vwFade { from { opacity: 0; } }
 @media (max-width: 40rem) { .vw-dots, .viewer .live { display: none; } .vw-bar { gap: .45rem; padding: .45rem .55rem; } .vw-lane { font-size: .68rem; padding: .1rem .45rem; } .vw-cap { padding: .55rem .7rem; } .vw-cap p { font-size: .92rem; } }
+/* ---------- Preise, Agenturen, Vormerken ---------- */
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr)); gap: 1rem; margin: 2rem 0 1rem; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; padding: 1.3rem 1.2rem 1.2rem; background: var(--glass); border: 1px solid var(--rule); border-radius: 20px; }
+.plan.featured { border-color: rgba(108, 212, 255, .6); box-shadow: 0 0 60px -22px var(--blue); background: linear-gradient(160deg, rgba(108, 212, 255, .10), rgba(155, 123, 255, .06)); }
+.plan h3 { margin: 0; font-size: 1.2rem; }
+.plan-tag { position: absolute; top: -.75rem; left: 1.2rem; margin: 0; padding: .1rem .6rem; border-radius: 999px; background: var(--grad); color: #04050d; font-size: .75rem; font-weight: 800; letter-spacing: .04em; }
+.plan-for { margin: .2rem 0 .8rem; color: var(--ink-2); font-size: .9rem; }
+.plan-price { margin: 0 0 .8rem; } .plan-price b { font-size: 1.9rem; font-family: var(--display); } .plan-price span { color: var(--ink-2); font-size: .9rem; }
+.plan ul { list-style: none; padding: 0; margin: 0 0 1.2rem; flex: 1; font-size: .93rem; }
+.plan li { position: relative; padding: .3rem 0 .3rem 1.4rem; border-top: 1px solid var(--rule-2); }
+.plan li::before, .checks li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 700; }
+.plan .btn { text-align: center; }
+.plan-soon { margin: .5rem 0 0; text-align: center; font-size: .8rem; color: var(--ink-2); }
+.alerts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .8rem; max-width: none; }
+.alerts li { padding: .9rem 1rem; background: var(--glass); border: 1px solid var(--rule); border-left: 3px solid var(--amber); border-radius: 12px; }
+.alerts b { display: block; margin-bottom: .2rem; } .alerts span { color: var(--ink-2); font-size: .93rem; }
+.checks { list-style: none; padding: 0; } .checks li { position: relative; padding: .35rem 0 .35rem 1.5rem; }
+.steps { padding-left: 1.4rem; } .steps li { padding: .3rem 0; }
+.ag-grid { display: grid; gap: 0 2.5rem; } @media (min-width: 56rem) { .ag-grid { grid-template-columns: 1fr 1fr; } }
+.faq { border-top: 1px solid var(--rule-2); padding: .2rem 0; max-width: var(--measure); } .faq summary { cursor: pointer; padding: .6rem 0; font-weight: 600; } .faq p { margin: 0 0 .8rem; color: var(--ink-2); }
+.lead { margin: 2.5rem 0; padding: 1.5rem 1.6rem; max-width: 40rem; background: var(--glass); border: 1px solid rgba(108, 212, 255, .4); border-radius: 22px; scroll-margin-top: 90px; }
+.lead h2 { margin-top: 0; }
+.lead-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .9rem; }
+.lead-form fieldset[disabled] { opacity: .55; }
+.lf-row { display: grid; gap: .3rem; } .lf-row label { font-weight: 600; } .lf-row small { color: var(--ink-2); font-weight: 400; }
+.lead-form input[type=email], .lead-form input[type=text], .lead-form input[type=number], .lead-form select { font: inherit; color: var(--ink); background: rgba(4, 5, 13, .6); border: 1px solid var(--rule); border-radius: 12px; padding: .65rem .8rem; width: 100%; box-sizing: border-box; }
+.lead-form select option { background: #0b1024; }
+.lead-form input:focus-visible, .lead-form select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.lf-consent { display: flex; gap: .6rem; align-items: flex-start; font-size: .92rem; color: var(--ink-2); cursor: pointer; }
+.lf-consent input { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .15rem; accent-color: var(--blue); }
+.lead-form .btn { justify-self: start; }
+.lf-msg { min-height: 1.4em; margin: .6rem 0 0; color: var(--amber); }
+.lf-done { margin: 0; font-size: 1.05rem; color: var(--green); } .lf-done b { color: var(--ink); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.offer.mon { border-color: rgba(77, 255, 176, .45); }

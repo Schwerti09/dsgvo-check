@@ -6,6 +6,8 @@ import { readFile, stat } from "node:fs/promises";
 import { join, extname, normalize } from "node:path";
 import { getStoreAuto } from "./lib/store.mjs";
 import { startJob, runJob, getJob, validId, cleanup, startWatch } from "./lib/jobs.mjs";
+import { addLead, leadsEnabled, adminOk, leadsCsv, webhookNotify } from "./lib/leads.mjs";
+import { readFileSync } from "node:fs";
 
 process.env.STORE ||= "file";
 const PORT = +process.env.PORT || 8080;
@@ -83,6 +85,16 @@ http.createServer(async (req, res) => {
       if (!img) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { "content-type": "image/jpeg", "cache-control": "public, max-age=604800, immutable", ...SEC });
       return res.end(img);
+    }
+    if (p === "/api/lead" && req.method === "POST") {
+      const cfg = JSON.parse(readFileSync(process.env.DSC_CONFIG || "src/config.json", "utf8"));
+      try { return json(res, 200, await addLead(await body(req), { store, ip: clientIp(req), enabled: leadsEnabled(cfg), notify: webhookNotify() })); }
+      catch (e) { return json(res, e.status || 500, { error: e.status ? e.message : "Speichern fehlgeschlagen." }); }
+    }
+    if (p === "/api/leads" && req.method === "GET") {
+      if (!adminOk(url.searchParams.get("key"))) { res.writeHead(403); return res.end("Nicht erlaubt"); }
+      res.writeHead(200, { "content-type": "text/csv; charset=utf-8", "cache-control": "no-store", ...SEC });
+      return res.end(await leadsCsv(store));
     }
     if ((m = p.match(/^\/api\/live\/([a-z0-9]+)\/(\d{1,2})$/)) && req.method === "GET") {
       const img = validId(m[1]) ? await store.getBin(`live/${m[1]}/${+m[2]}`) : null;
