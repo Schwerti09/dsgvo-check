@@ -6,6 +6,8 @@ const dir = new URL("./raw/", import.meta.url);
 const rows = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, dir))));
 const NAME = Object.fromEntries(SERVICES.map((s) => [s.id, s.name]));
 const LEVEL = Object.fromEntries(SERVICES.map((s) => [s.id, s.level]));
+const CAT = Object.fromEntries(SERVICES.map((s) => [s.id, s.cat]));
+const TRACK_CATS = new Set(["Analyse", "Marketing"]);
 
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
 
@@ -21,6 +23,8 @@ function metrics(list) {
   const banner = (r) => !!(r.banner?.accept || r.banner?.reject || r.banner?.settings);
   const withBanner = ok.filter((x) => banner(x.r));
   const rejectTested = ok.filter((x) => x.r.rejectTest?.clicked);
+  // Nur Datenschutzerklärungen, die als solche erkannt wurden (höchstens 2 von 6 Bausteinen fehlen) – sonst wurde vermutlich eine Übersichts- oder fremdsprachige Seite gelesen
+  const dseReal = ok.filter((x) => x.r.findings.some((f) => f.id === "dse-ok") || x.r.findings.some((f) => f.id === "dse-incomplete" && f.detail.split(",").length <= 2));
 
   // Dienste vor Einwilligung
   const svc = {};
@@ -48,7 +52,8 @@ function metrics(list) {
     noReject: M((r) => has(r, "banner-noreject"), withBanner),
     rejectNudge: M((r) => has(r, "banner-nudge"), withBanner),
     prechecked: M((r) => has(r, "banner-prechecked"), withBanner),
-    trackersAfterReject: M((r) => has(r, /^reject:|^reject-cookies$/), rejectTested),
+    // nur Analyse-/Marketing-Dienste (kein Bot-Schutz, keine Widgets) und Tracking-Cookies
+    trackersAfterReject: M((r) => r.findings.some((f) => f.id === "reject-cookies" || (f.id.startsWith("reject:") && TRACK_CATS.has(CAT[f.id.slice(7)]))), rejectTested),
     consentModeAdvanced: M((r) => !!r.consentMode),
     impMissing: M((r) => has(r, "imp-missing")),
     impIncomplete: M((r) => has(r, "imp-incomplete")),
@@ -56,8 +61,8 @@ function metrics(list) {
     impOk: M((r) => has(r, "imp-ok")),
     dseMissing: M((r) => has(r, "dse-missing")),
     dseIncomplete: M((r) => has(r, "dse-incomplete")),
-    dseServicesMissing: M((r) => has(r, "dse-services")),
-    dseTransfer: M((r) => has(r, "dse-transfer")),
+    dseServicesMissing: M((r) => has(r, "dse-services"), dseReal),
+    dseTransfer: M((r) => has(r, "dse-transfer"), dseReal),
     outdatedLaw: M((r) => has(r, /^(imp-tmg|dse-old-law|dse-ps|imp-rstv)$/)),
     privacyShield: M((r) => has(r, "dse-ps")),
     odrLink: M((r) => has(r, "imp-odr")),

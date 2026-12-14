@@ -1,0 +1,783 @@
+{
+ "title": "DSGVO-Studie: Was deutsche Websites vor der Einwilligung laden",
+ "measuredFrom": "2026-12-14",
+ "measuredTo": "2026-12-14",
+ "method": "Automatisierte Messung mit dem DSGVO-Schnellcheck (Chromium, frisches Profil ohne Cookies, Fenster 1366×860, deutscher Locale). Pro Domain drei Sitzungen: erster Aufruf inklusive Scrollen, Klick auf „Ablehnen“, getrennte Sitzung mit „Akzeptieren“. Geprüft wurden jeweils Startseite, Impressum und Datenschutzerklärung.",
+ "segments": {
+  "staedte": {
+   "label": "Websites der 80 größten deutschen Städte",
+   "short": "Großstädte",
+   "attempted": 80,
+   "measured": 79,
+   "failed": 1,
+   "avgScore": 86,
+   "grades": {
+    "A": 42,
+    "B": 8,
+    "C": 27,
+    "D": 1,
+    "F": 1
+   },
+   "preConsentCritical": {
+    "n": 3,
+    "of": 79,
+    "pct": 3.8
+   },
+   "preConsentAny": {
+    "n": 20,
+    "of": 79,
+    "pct": 25.3
+   },
+   "googleFontsPre": {
+    "n": 1,
+    "of": 79,
+    "pct": 1.3
+   },
+   "trackingCookiesPre": {
+    "n": 0,
+    "of": 79,
+    "pct": 0
+   },
+   "bannerFound": {
+    "n": 54,
+    "of": 79,
+    "pct": 68.4
+   },
+   "rejectFirstLayer": {
+    "n": 39,
+    "of": 54,
+    "pct": 72.2
+   },
+   "rejectOnlyLayer2": {
+    "n": 7,
+    "of": 54,
+    "pct": 13
+   },
+   "noReject": {
+    "n": 3,
+    "of": 54,
+    "pct": 5.6
+   },
+   "rejectNudge": {
+    "n": 0,
+    "of": 54,
+    "pct": 0
+   },
+   "prechecked": {
+    "n": 1,
+    "of": 54,
+    "pct": 1.9
+   },
+   "trackersAfterReject": {
+    "n": 3,
+    "of": 45,
+    "pct": 6.7
+   },
+   "consentModeAdvanced": {
+    "n": 0,
+    "of": 79,
+    "pct": 0
+   },
+   "impMissing": {
+    "n": 2,
+    "of": 79,
+    "pct": 2.5
+   },
+   "impIncomplete": {
+    "n": 1,
+    "of": 79,
+    "pct": 1.3
+   },
+   "legalUnread": {
+    "n": 2,
+    "of": 79,
+    "pct": 2.5
+   },
+   "impOk": {
+    "n": 75,
+    "of": 79,
+    "pct": 94.9
+   },
+   "dseMissing": {
+    "n": 2,
+    "of": 79,
+    "pct": 2.5
+   },
+   "dseIncomplete": {
+    "n": 21,
+    "of": 79,
+    "pct": 26.6
+   },
+   "dseServicesMissing": {
+    "n": 12,
+    "of": 64,
+    "pct": 18.8
+   },
+   "dseTransfer": {
+    "n": 8,
+    "of": 64,
+    "pct": 12.5
+   },
+   "outdatedLaw": {
+    "n": 26,
+    "of": 79,
+    "pct": 32.9
+   },
+   "privacyShield": {
+    "n": 3,
+    "of": 79,
+    "pct": 3.8
+   },
+   "odrLink": {
+    "n": 4,
+    "of": 79,
+    "pct": 5.1
+   },
+   "a11ySerious": {
+    "n": 63,
+    "of": 79,
+    "pct": 79.7
+   },
+   "a11yMedianViolations": 2,
+   "noCsp": {
+    "n": 41,
+    "of": 79,
+    "pct": 51.9
+   },
+   "httpsRedirectIssue": {
+    "n": 4,
+    "of": 79,
+    "pct": 5.1
+   },
+   "medianThirdHostsPre": 2,
+   "topPre": [
+    {
+     "id": "etracker",
+     "name": "etracker",
+     "n": 12,
+     "pct": 15.2
+    },
+    {
+     "id": "cloudflare-insights",
+     "name": "Cloudflare Web Analytics",
+     "n": 4,
+     "pct": 5.1
+    },
+    {
+     "id": "public-cdn",
+     "name": "Öffentliches CDN (jsDelivr, cdnjs, unpkg, jQuery)",
+     "n": 2,
+     "pct": 2.5
+    },
+    {
+     "id": "openstreetmap",
+     "name": "OpenStreetMap-Kacheln",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "google-tag-manager",
+     "name": "Google Tag Manager",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "google-translate",
+     "name": "Google Übersetzer-Widget",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "youtube",
+     "name": "YouTube",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "google-fonts",
+     "name": "Google Fonts",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "google-ads",
+     "name": "Google Ads / DoubleClick",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "id": "sentry",
+     "name": "Sentry",
+     "n": 1,
+     "pct": 1.3
+    }
+   ],
+   "cmps": [
+    {
+     "name": "Klaro",
+     "n": 10,
+     "pct": 12.7
+    },
+    {
+     "name": "Cookiebot",
+     "n": 7,
+     "pct": 8.9
+    },
+    {
+     "name": "consentmanager",
+     "n": 5,
+     "pct": 6.3
+    },
+    {
+     "name": "Usercentrics",
+     "n": 4,
+     "pct": 5.1
+    },
+    {
+     "name": "CCM19",
+     "n": 3,
+     "pct": 3.8
+    },
+    {
+     "name": "Borlabs Cookie",
+     "n": 1,
+     "pct": 1.3
+    },
+    {
+     "name": "Orest Bida Cookie Consent",
+     "n": 1,
+     "pct": 1.3
+    }
+   ]
+  },
+  "dax": {
+   "label": "Deutsche Websites von 40 DAX-Konzernen",
+   "short": "DAX-Konzerne",
+   "attempted": 40,
+   "measured": 40,
+   "failed": 0,
+   "avgScore": 67,
+   "grades": {
+    "A": 7,
+    "B": 2,
+    "C": 15,
+    "D": 13,
+    "F": 3
+   },
+   "preConsentCritical": {
+    "n": 22,
+    "of": 40,
+    "pct": 55
+   },
+   "preConsentAny": {
+    "n": 24,
+    "of": 40,
+    "pct": 60
+   },
+   "googleFontsPre": {
+    "n": 3,
+    "of": 40,
+    "pct": 7.5
+   },
+   "trackingCookiesPre": {
+    "n": 2,
+    "of": 40,
+    "pct": 5
+   },
+   "bannerFound": {
+    "n": 37,
+    "of": 40,
+    "pct": 92.5
+   },
+   "rejectFirstLayer": {
+    "n": 32,
+    "of": 37,
+    "pct": 86.5
+   },
+   "rejectOnlyLayer2": {
+    "n": 2,
+    "of": 37,
+    "pct": 5.4
+   },
+   "noReject": {
+    "n": 1,
+    "of": 37,
+    "pct": 2.7
+   },
+   "rejectNudge": {
+    "n": 1,
+    "of": 37,
+    "pct": 2.7
+   },
+   "prechecked": {
+    "n": 0,
+    "of": 37,
+    "pct": 0
+   },
+   "trackersAfterReject": {
+    "n": 8,
+    "of": 34,
+    "pct": 23.5
+   },
+   "consentModeAdvanced": {
+    "n": 4,
+    "of": 40,
+    "pct": 10
+   },
+   "impMissing": {
+    "n": 8,
+    "of": 40,
+    "pct": 20
+   },
+   "impIncomplete": {
+    "n": 4,
+    "of": 40,
+    "pct": 10
+   },
+   "legalUnread": {
+    "n": 5,
+    "of": 40,
+    "pct": 12.5
+   },
+   "impOk": {
+    "n": 24,
+    "of": 40,
+    "pct": 60
+   },
+   "dseMissing": {
+    "n": 5,
+    "of": 40,
+    "pct": 12.5
+   },
+   "dseIncomplete": {
+    "n": 15,
+    "of": 40,
+    "pct": 37.5
+   },
+   "dseServicesMissing": {
+    "n": 10,
+    "of": 17,
+    "pct": 58.8
+   },
+   "dseTransfer": {
+    "n": 1,
+    "of": 17,
+    "pct": 5.9
+   },
+   "outdatedLaw": {
+    "n": 2,
+    "of": 40,
+    "pct": 5
+   },
+   "privacyShield": {
+    "n": 0,
+    "of": 40,
+    "pct": 0
+   },
+   "odrLink": {
+    "n": 0,
+    "of": 40,
+    "pct": 0
+   },
+   "a11ySerious": {
+    "n": 34,
+    "of": 40,
+    "pct": 85
+   },
+   "a11yMedianViolations": 2,
+   "noCsp": {
+    "n": 11,
+    "of": 40,
+    "pct": 27.5
+   },
+   "httpsRedirectIssue": {
+    "n": 0,
+    "of": 40,
+    "pct": 0
+   },
+   "medianThirdHostsPre": 8,
+   "topPre": [
+    {
+     "id": "google-tag-manager",
+     "name": "Google Tag Manager",
+     "n": 10,
+     "pct": 25
+    },
+    {
+     "id": "adobe-analytics",
+     "name": "Adobe Analytics / Experience Cloud",
+     "n": 8,
+     "pct": 20
+    },
+    {
+     "id": "google-analytics",
+     "name": "Google Analytics",
+     "n": 4,
+     "pct": 10
+    },
+    {
+     "id": "google-ads",
+     "name": "Google Ads / DoubleClick",
+     "n": 3,
+     "pct": 7.5
+    },
+    {
+     "id": "meta-pixel",
+     "name": "Meta Pixel (Facebook)",
+     "n": 3,
+     "pct": 7.5
+    },
+    {
+     "id": "google-fonts",
+     "name": "Google Fonts",
+     "n": 3,
+     "pct": 7.5
+    },
+    {
+     "id": "linkedin-insight",
+     "name": "LinkedIn Insight Tag",
+     "n": 2,
+     "pct": 5
+    },
+    {
+     "id": "public-cdn",
+     "name": "Öffentliches CDN (jsDelivr, cdnjs, unpkg, jQuery)",
+     "n": 2,
+     "pct": 5
+    },
+    {
+     "id": "etracker",
+     "name": "etracker",
+     "n": 2,
+     "pct": 5
+    },
+    {
+     "id": "turnstile",
+     "name": "Cloudflare Turnstile",
+     "n": 1,
+     "pct": 2.5
+    },
+    {
+     "id": "trustpilot",
+     "name": "Trustpilot-Widget",
+     "n": 1,
+     "pct": 2.5
+    },
+    {
+     "id": "userlike",
+     "name": "Userlike",
+     "n": 1,
+     "pct": 2.5
+    }
+   ],
+   "cmps": [
+    {
+     "name": "Usercentrics",
+     "n": 15,
+     "pct": 37.5
+    },
+    {
+     "name": "OneTrust",
+     "n": 10,
+     "pct": 25
+    },
+    {
+     "name": "consentmanager",
+     "n": 2,
+     "pct": 5
+    },
+    {
+     "name": "Cookiebot",
+     "n": 2,
+     "pct": 5
+    },
+    {
+     "name": "Cookie Script",
+     "n": 1,
+     "pct": 2.5
+    },
+    {
+     "name": "Orest Bida Cookie Consent",
+     "n": 1,
+     "pct": 2.5
+    },
+    {
+     "name": "TrustArc",
+     "n": 1,
+     "pct": 2.5
+    }
+   ]
+  }
+ },
+ "all": {
+  "attempted": 120,
+  "measured": 119,
+  "failed": 1,
+  "avgScore": 80,
+  "grades": {
+   "A": 49,
+   "B": 10,
+   "C": 42,
+   "D": 14,
+   "F": 4
+  },
+  "preConsentCritical": {
+   "n": 25,
+   "of": 119,
+   "pct": 21
+  },
+  "preConsentAny": {
+   "n": 44,
+   "of": 119,
+   "pct": 37
+  },
+  "googleFontsPre": {
+   "n": 4,
+   "of": 119,
+   "pct": 3.4
+  },
+  "trackingCookiesPre": {
+   "n": 2,
+   "of": 119,
+   "pct": 1.7
+  },
+  "bannerFound": {
+   "n": 91,
+   "of": 119,
+   "pct": 76.5
+  },
+  "rejectFirstLayer": {
+   "n": 71,
+   "of": 91,
+   "pct": 78
+  },
+  "rejectOnlyLayer2": {
+   "n": 9,
+   "of": 91,
+   "pct": 9.9
+  },
+  "noReject": {
+   "n": 4,
+   "of": 91,
+   "pct": 4.4
+  },
+  "rejectNudge": {
+   "n": 1,
+   "of": 91,
+   "pct": 1.1
+  },
+  "prechecked": {
+   "n": 1,
+   "of": 91,
+   "pct": 1.1
+  },
+  "trackersAfterReject": {
+   "n": 11,
+   "of": 79,
+   "pct": 13.9
+  },
+  "consentModeAdvanced": {
+   "n": 4,
+   "of": 119,
+   "pct": 3.4
+  },
+  "impMissing": {
+   "n": 10,
+   "of": 119,
+   "pct": 8.4
+  },
+  "impIncomplete": {
+   "n": 5,
+   "of": 119,
+   "pct": 4.2
+  },
+  "legalUnread": {
+   "n": 7,
+   "of": 119,
+   "pct": 5.9
+  },
+  "impOk": {
+   "n": 99,
+   "of": 119,
+   "pct": 83.2
+  },
+  "dseMissing": {
+   "n": 7,
+   "of": 119,
+   "pct": 5.9
+  },
+  "dseIncomplete": {
+   "n": 36,
+   "of": 119,
+   "pct": 30.3
+  },
+  "dseServicesMissing": {
+   "n": 22,
+   "of": 81,
+   "pct": 27.2
+  },
+  "dseTransfer": {
+   "n": 9,
+   "of": 81,
+   "pct": 11.1
+  },
+  "outdatedLaw": {
+   "n": 28,
+   "of": 119,
+   "pct": 23.5
+  },
+  "privacyShield": {
+   "n": 3,
+   "of": 119,
+   "pct": 2.5
+  },
+  "odrLink": {
+   "n": 4,
+   "of": 119,
+   "pct": 3.4
+  },
+  "a11ySerious": {
+   "n": 97,
+   "of": 119,
+   "pct": 81.5
+  },
+  "a11yMedianViolations": 2,
+  "noCsp": {
+   "n": 52,
+   "of": 119,
+   "pct": 43.7
+  },
+  "httpsRedirectIssue": {
+   "n": 4,
+   "of": 119,
+   "pct": 3.4
+  },
+  "medianThirdHostsPre": 3,
+  "topPre": [
+   {
+    "id": "etracker",
+    "name": "etracker",
+    "n": 14,
+    "pct": 11.8
+   },
+   {
+    "id": "google-tag-manager",
+    "name": "Google Tag Manager",
+    "n": 11,
+    "pct": 9.2
+   },
+   {
+    "id": "adobe-analytics",
+    "name": "Adobe Analytics / Experience Cloud",
+    "n": 8,
+    "pct": 6.7
+   },
+   {
+    "id": "google-ads",
+    "name": "Google Ads / DoubleClick",
+    "n": 4,
+    "pct": 3.4
+   },
+   {
+    "id": "google-analytics",
+    "name": "Google Analytics",
+    "n": 4,
+    "pct": 3.4
+   },
+   {
+    "id": "public-cdn",
+    "name": "Öffentliches CDN (jsDelivr, cdnjs, unpkg, jQuery)",
+    "n": 4,
+    "pct": 3.4
+   },
+   {
+    "id": "google-fonts",
+    "name": "Google Fonts",
+    "n": 4,
+    "pct": 3.4
+   },
+   {
+    "id": "cloudflare-insights",
+    "name": "Cloudflare Web Analytics",
+    "n": 4,
+    "pct": 3.4
+   },
+   {
+    "id": "meta-pixel",
+    "name": "Meta Pixel (Facebook)",
+    "n": 3,
+    "pct": 2.5
+   },
+   {
+    "id": "linkedin-insight",
+    "name": "LinkedIn Insight Tag",
+    "n": 2,
+    "pct": 1.7
+   },
+   {
+    "id": "sentry",
+    "name": "Sentry",
+    "n": 2,
+    "pct": 1.7
+   },
+   {
+    "id": "turnstile",
+    "name": "Cloudflare Turnstile",
+    "n": 1,
+    "pct": 0.8
+   }
+  ],
+  "cmps": [
+   {
+    "name": "Usercentrics",
+    "n": 19,
+    "pct": 16
+   },
+   {
+    "name": "OneTrust",
+    "n": 10,
+    "pct": 8.4
+   },
+   {
+    "name": "Klaro",
+    "n": 10,
+    "pct": 8.4
+   },
+   {
+    "name": "Cookiebot",
+    "n": 9,
+    "pct": 7.6
+   },
+   {
+    "name": "consentmanager",
+    "n": 7,
+    "pct": 5.9
+   },
+   {
+    "name": "CCM19",
+    "n": 3,
+    "pct": 2.5
+   },
+   {
+    "name": "Orest Bida Cookie Consent",
+    "n": 2,
+    "pct": 1.7
+   },
+   {
+    "name": "Cookie Script",
+    "n": 1,
+    "pct": 0.8
+   },
+   {
+    "name": "TrustArc",
+    "n": 1,
+    "pct": 0.8
+   },
+   {
+    "name": "Borlabs Cookie",
+    "n": 1,
+    "pct": 0.8
+   }
+  ]
+ }
+}

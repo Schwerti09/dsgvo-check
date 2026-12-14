@@ -17,9 +17,9 @@ export const ROWS = [
   ["trackersAfterReject", "Tracker laufen nach „Ablehnen“ weiter (von getesteten Seiten)", "Banner"],
   ["impOk", "Impressum mit E-Mail und Anschrift gefunden", "Rechtstexte"],
   ["impIncomplete", "Impressum möglicherweise unvollständig", "Rechtstexte"],
-  ["dseIncomplete", "Datenschutzerklärung ohne einen der Pflichtbausteine", "Rechtstexte"],
-  ["dseServicesMissing", "Gemessener Dienst fehlt in der Datenschutzerklärung", "Rechtstexte"],
-  ["dseTransfer", "Drittlandübermittlung nicht erläutert", "Rechtstexte"],
+  ["dseServicesMissing", "Gemessener Dienst fehlt in der Datenschutzerklärung (von erkannten Erklärungen)", "Rechtstexte"],
+  ["legalUnread", "Rechtstext durch Bot-Schutz nicht lesbar", "Rechtstexte"],
+  ["dseTransfer", "Drittlandübermittlung nicht erläutert (von erkannten Erklärungen)", "Rechtstexte"],
   ["outdatedLaw", "Veraltete Gesetzesnamen (TMG, TTDSG, RStV, Privacy Shield)", "Rechtstexte"],
   ["odrLink", "Hinweis auf die abgeschaltete OS-Plattform", "Rechtstexte"],
   ["a11ySerious", "Schwere Barrieren auf der Startseite (automatischer WCAG-2.2-Test)", "Barrierefreiheit"],
@@ -45,7 +45,7 @@ export function studyPage({ R, esc, cta, SITE, publisher }) {
   const tiles = [
     [A.preConsentCritical.pct, "laden einwilligungspflichtige Dienste oder Tracking-Cookies, bevor jemand zustimmt"],
     [A.trackersAfterReject.pct, "der getesteten Seiten senden nach „Ablehnen“ weiter Daten an Tracker"],
-    [A.dseServicesMissing.pct, "nennen einen gemessenen Dienst nicht in der Datenschutzerklärung"],
+    [A.dseServicesMissing.pct, "der erkannten Datenschutzerklärungen fehlt mindestens ein gemessener Dienst"],
     [A.a11ySerious.pct, "haben schwere, automatisch erkennbare Barrieren auf der Startseite"],
   ];
   const key = [
@@ -53,7 +53,7 @@ export function studyPage({ R, esc, cta, SITE, publisher }) {
     `Bei ${fmtP(A.trackersAfterReject.pct)} der Seiten, auf denen sich „Ablehnen“ automatisch klicken ließ, liefen danach weiter Tracker (${A.trackersAfterReject.n} von ${A.trackersAfterReject.of}).`,
     `${fmtP(A.rejectFirstLayer.pct)} der Seiten mit Cookie-Banner bieten „Ablehnen“ direkt auf der ersten Ebene an; bei ${fmtP(A.rejectOnlyLayer2.pct)} geht Ablehnen nur über die Einstellungen.`,
     A.topPre[0] ? `Häufigster Dienst vor der Einwilligung ist ${A.topPre[0].name} (${fmtP(A.topPre[0].pct)} der Seiten)${A.topPre[1] ? `, gefolgt von ${A.topPre[1].name} (${fmtP(A.topPre[1].pct)})` : ""}.` : "",
-    `${fmtP(A.dseServicesMissing.pct)} der Datenschutzerklärungen erwähnen mindestens einen tatsächlich gemessenen Dienst nicht.`,
+    `${fmtP(A.dseServicesMissing.pct)} der ausgewerteten Datenschutzerklärungen erwähnen mindestens einen tatsächlich gemessenen Dienst nicht (${A.dseServicesMissing.n} von ${A.dseServicesMissing.of}).`,
     `${fmtP(A.a11ySerious.pct)} der Startseiten zeigen im automatischen Test nach WCAG 2.2 schwere Barrieren (Median: ${A.a11yMedianViolations ?? "–"} Regelverstöße je Seite).`,
   ].filter(Boolean);
   const cite = `DSGVO-Schnellcheck (${month}): ${R.title}. ${SITE}/studie/`;
@@ -79,7 +79,7 @@ ${bars([m("bannerFound", "Cookie-Banner erkannt"), m("rejectFirstLayer", "„Abl
 <p>Seit dem Urteil des VG Hannover vom 19.03.2025 (Az. 10 A 5385/22) ist klar: Wer „Alle akzeptieren“ anbietet, muss „Ablehnen“ gleichwertig daneben stellen. Mehr dazu im Ratgeber <a href="/ratgeber/cookie-banner-pruefen">Cookie-Banner prüfen</a> und <a href="/ratgeber/tracker-trotz-ablehnen">Tracker trotz „Ablehnen“</a>.</p>
 
 <h2 id="rechtstexte">Impressum und Datenschutzerklärung</h2>
-${bars([m("impOk", "Impressum mit E-Mail und Anschrift"), m("dseIncomplete", "Datenschutzerklärung mit Lücken"), m("dseServicesMissing", "Gemessener Dienst fehlt in der Datenschutzerklärung"), m("dseTransfer", "Drittlandübermittlung nicht erläutert"), m("outdatedLaw", "Veraltete Gesetzesnamen", "TMG, TTDSG, RStV, Privacy Shield"), m("odrLink", "Link zur abgeschalteten OS-Plattform")])}
+${bars([m("impOk", "Impressum mit E-Mail und Anschrift"), m("dseServicesMissing", "Gemessener Dienst fehlt in der Datenschutzerklärung", "von erkannten Erklärungen"), m("dseTransfer", "Drittlandübermittlung nicht erläutert", "von erkannten Erklärungen"), m("outdatedLaw", "Veraltete Gesetzesnamen", "TMG, TTDSG, RStV, Privacy Shield"), m("odrLink", "Link zur abgeschalteten OS-Plattform")])}
 <p>Das TMG gilt seit dem 14. Mai 2024 nicht mehr, die EU-Plattform zur Online-Streitbeilegung ist seit dem 20. Juli 2025 abgeschaltet. Siehe <a href="/ratgeber/tmg-ttdsg-veraltet">TMG und TTDSG sind Geschichte</a> und <a href="/ratgeber/os-plattform-link-entfernen">OS-Plattform-Link entfernen</a>.</p>
 
 <h2 id="barrierefreiheit">Barrierefreiheit und Sicherheit</h2>
@@ -99,7 +99,7 @@ ${A.cmps.length ? `<p>Erkannte Consent-Tools: ${A.cmps.slice(0, 8).map((c) => `$
 <ul>${segs.map(([, s]) => `<li><b>${esc(s.label)}:</b> ${s.attempted} Domains, davon ${s.measured} erfolgreich gemessen${s.failed ? `, ${s.failed} nicht erreichbar oder abgebrochen` : ""}.</li>`).join("")}</ul>
 <p>Erkannt werden ${"{{SERVICE_COUNT}}"} verbreitete Dienste anhand ihrer Server-Adressen und Cookie-Namen; die Liste steht unter <a href="/dienste/">Dienste</a>. Rechtstexte werden auf typische Pflichtangaben durchsucht. Die Barrierefreiheit prüft axe-core nach WCAG 2.2 AA.</p>
 <h3>Grenzen</h3>
-<p>Gemessen wurde jeweils nur die Startseite aus einem Rechenzentrum in Deutschland. Unterseiten, Formulare und Checkout können weitere Dienste laden. Exotische Cookie-Banner können der Erkennung entgehen; „Ablehnen“ ließ sich nicht auf jeder Seite automatisch klicken, deshalb ist die Basis dort kleiner. Ein Fund ist ein technisches Indiz, keine rechtliche Bewertung im Einzelfall. Ergebnisse einzelner Websites veröffentlichen wir nicht.</p>
+<p>Gemessen wurde jeweils nur die Startseite aus einem Rechenzentrum in Deutschland. Unterseiten, Formulare und Checkout können weitere Dienste laden. Exotische Cookie-Banner können der Erkennung entgehen; „Ablehnen“ ließ sich nicht auf jeder Seite automatisch klicken, deshalb ist die Basis dort kleiner. Rechtstexte werden auf deutsche Schlüsselbegriffe durchsucht; den Dienste-Abgleich werten wir nur für Datenschutzerklärungen aus, die als solche erkannt wurden (höchstens zwei von sechs Pflichtbausteinen nicht gefunden). Viele Konzerne listen eingesetzte Dienste zusätzlich im Cookie-Tool. Ein Fund ist ein technisches Indiz, keine rechtliche Bewertung im Einzelfall. Ergebnisse einzelner Websites veröffentlichen wir nicht.</p>
 
 <h2 id="daten">Daten und Zitieren</h2>
 <p>Die aggregierten Daten stehen frei zur Verfügung (CC BY 4.0): <a href="/studie/daten.csv" download>CSV herunterladen</a> · <a href="/studie/ergebnisse.json">JSON</a>.</p>
