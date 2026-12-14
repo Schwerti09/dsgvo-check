@@ -5,6 +5,8 @@ import { GUIDES } from "./lib/guides.mjs";
 import { snippetsFor, gateSnippets } from "./lib/fixes.mjs";
 import { studyPage, studyCsv } from "./study/page.mjs";
 import { LAWS, RULINGS } from "./lib/sources.mjs";
+import { WISSEN } from "./lib/wissen.mjs";
+import { MODULES, BRANCHES } from "./lib/checklist.mjs";
 
 const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -20,26 +22,26 @@ if (existsSync(OUT)) rmSync(OUT, { recursive: true });
 mkdirSync(OUT + "/dienste", { recursive: true });
 mkdirSync(OUT + "/ratgeber", { recursive: true });
 cpSync("src/fonts", OUT + "/fonts", { recursive: true });
-for (const f of ["style.css", "app.js", "fx.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
+for (const f of ["style.css", "app.js", "fx.js", "checklist.js", "demo.json", "demo-shot.jpg"]) if (existsSync("src/" + f)) cpSync("src/" + f, OUT + "/" + f);
 
 const LOGO = `<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" transform="rotate(-8 16 16)"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="10" stroke-width="1.4"/><path d="M11 16.5l3.4 3.4 6.8-7.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 writeFileSync(OUT + "/favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><style>g{stroke:#1b2a4a}@media(prefers-color-scheme:dark){g{stroke:#e8eef8}}</style>${LOGO.replace(/<svg[^>]*>|<\/svg>/g, "").replace("currentColor", "#1b2a4a")}</svg>`);
 
 const header = (active) => `<header class="top"><div class="in"><a class="brand" href="/">${LOGO}DSGVO-Schnellcheck</a><nav aria-label="Hauptnavigation">
-  <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a>${HAS_STUDY ? `<a href="/studie/"${active === "study" ? ' aria-current="page"' : ""}>Studie</a>` : ""}</nav></div></header>`;
-const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/quellen/">Gesetze &amp; Urteile</a><a href="/?demo">Beispielbericht</a></nav>
+  <a href="/"${active === "home" ? ' aria-current="page"' : ""}>Website prüfen</a><a href="/ratgeber/"${active === "guides" ? ' aria-current="page"' : ""}>Ratgeber</a><a href="/checkliste/"${active === "checklist" ? ' aria-current="page"' : ""}>Checkliste</a><a href="/wissen/"${active === "wissen" ? ' aria-current="page"' : ""}>Wissen</a><a href="/dienste/"${active === "services" ? ' aria-current="page"' : ""}>Dienste</a>${HAS_STUDY ? `<a href="/studie/"${active === "study" ? ' aria-current="page"' : ""}>Studie</a>` : ""}</nav></div></header>`;
+const footer = `<footer class="foot"><div class="in"><nav aria-label="Fußzeile"><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/ratgeber/">Ratgeber</a><a href="/checkliste/">DSGVO-Checkliste</a><a href="/wissen/">DSGVO verstehen</a><a href="/dienste/">Dienste</a>${HAS_STUDY ? '<a href="/studie/">Studie</a>' : ""}<a href="/quellen/">Gesetze &amp; Urteile</a><a href="/?demo">Beispielbericht</a></nav>
   <p>Technischer Check ohne Tracking, ohne Cookies, ohne externe Schriften. Keine Rechtsberatung.</p></div></footer>`;
 const cta = (label = "Deine Website messen") => `<section class="cta"><h2>${label}</h2><p>Der Schnellcheck öffnet deine Seite im echten Browser und zeigt, was vor der Einwilligung lädt.</p>
   <form class="check" action="/" method="get"><label class="skip" for="cta-u">Domain</label><input type="text" id="cta-u" name="url" placeholder="deine-domain.de" required><button class="btn">Website prüfen</button></form></section>`;
 
-function page({ path, title, desc, body, active, schema = [], noindex = false }) {
+function page({ path, title, desc, body, active, schema = [], noindex = false, scripts = [] }) {
   const url = SITE + path;
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">${noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:type" content="article"><meta property="og:locale" content="de_DE">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}"><script src="/fx.js?v=${VERSION}" defer></script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css?v=${VERSION}"><script src="/fx.js?v=${VERSION}" defer></script>${scripts.map((s) => `<script src="/${s}?v=${VERSION}" defer></script>`).join("")}
 ${schema.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join("")}
 </head><body><a class="skip" href="#inhalt">Zum Inhalt springen</a>
 ${header(active)}
@@ -105,6 +107,60 @@ ${cta()}
 writeFileSync(`${OUT}/ratgeber/index.html`, page({ path: "/ratgeber/", title: "Ratgeber: Cookie-Banner, Tracking, Impressum, Barrierefreiheit", desc: "Kurze, aktuelle Anleitungen zu den häufigsten Funden im DSGVO-Check.", active: "guides",
   body: `<div class="hub article"><h1>Ratgeber</h1><p class="lede">Zu jedem häufigen Fund eine kurze Anleitung: was das Problem ist, was die Rechtslage sagt und wie du es behebst.</p>${GUIDES.map((g) => `<h2><a href="/ratgeber/${g.slug}">${esc(g.title)}</a></h2><p>${esc(g.desc)}</p>`).join("")}${cta()}</div>` }));
 
+// ---------- Wissen: DSGVO verstehen ----------
+mkdirSync(OUT + "/wissen", { recursive: true });
+for (const [i, w] of WISSEN.entries()) {
+  const path = `/wissen/${w.slug}`, prev = WISSEN[i - 1], next = WISSEN[i + 1];
+  writeFileSync(`${OUT}/wissen/${w.slug}.html`, page({ path, title: w.title, desc: w.desc, active: "wissen",
+    body: `<p class="crumbs"><a href="/">Start</a> / <a href="/wissen/">DSGVO verstehen</a> / ${esc(w.short)}</p>
+<article class="article wissen"><p class="pill"><span class="dot" aria-hidden="true"></span>DSGVO verstehen · Teil ${i + 1} von ${WISSEN.length}</p><h1>${esc(w.title)}</h1>${w.body}
+${w.faq?.length ? `<h2>Kurz beantwortet</h2>${w.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` : ""}
+<nav class="pager" aria-label="Weitere Teile">${prev ? `<a href="/wissen/${prev.slug}">← ${esc(prev.short)}</a>` : "<span></span>"}${next ? `<a href="/wissen/${next.slug}">${esc(next.short)} →</a>` : `<a href="/checkliste/">Zur DSGVO-Checkliste →</a>`}</nav>
+<section class="cta"><h2>Was heißt das für dich konkret?</h2><p>Gib deine Branche ein und erhalte eine Checkliste zum Abhaken.</p><p><a class="btn" href="/checkliste/">DSGVO-Checkliste erstellen</a></p></section>
+<p class="updated">Stand: Dezember 2026. Weiterbildung und allgemeine Information, keine Rechtsberatung.</p></article>`,
+    schema: [crumbs([["Start", "/"], ["DSGVO verstehen", "/wissen/"], [w.short, path]]), { "@context": "https://schema.org", "@type": "Article", headline: w.title, description: w.desc, inLanguage: "de", dateModified: TODAY, isPartOf: { "@type": "Course", name: "DSGVO verstehen – Datenschutz im Zeitalter der KI", url: SITE + "/wissen/" }, publisher: { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/" } }, ...(w.faq?.length ? [faq(w.faq)] : [])] }));
+}
+writeFileSync(OUT + "/wissen/index.html", page({ path: "/wissen/", title: "DSGVO verstehen: Datenschutz im Zeitalter der KI – kostenloser Grundkurs", active: "wissen",
+  desc: "Die DSGVO von null an erklärt: personenbezogene Daten, Rollen, Geschichte, Grundsätze, Rechte, Pflichten, Bußgelder, KI und Datenpannen – in 11 kurzen Kapiteln.",
+  body: `<p class="crumbs"><a href="/">Start</a> / DSGVO verstehen</p><div class="hub article"><h1>DSGVO verstehen</h1>
+<p class="lede">Datenschutz im Zeitalter der KI – von null an, ohne juristisches Vorwissen, mit Alltagsbeispielen. Elf kurze Kapitel, danach erstellst du deine eigene <a href="/checkliste/">DSGVO-Checkliste</a>.</p>
+<h2>Das lernst du</h2><ul class="cols"><li><b>Verstehen:</b> was die DSGVO ist und was personenbezogene Daten sind</li><li><b>Einordnen:</b> Entstehung, Geltungsbereich und Geltungsbeginn</li><li><b>Verbinden:</b> was die DSGVO für den Einsatz von KI bedeutet</li><li><b>Bewerten:</b> Vor- und Nachteile, Praxis in Unternehmen</li><li><b>Anwenden:</b> mit deiner Checkliste prüfen, was für dich zu tun ist</li></ul>
+<ol class="wissen-list">${WISSEN.map((w) => `<li><a href="/wissen/${w.slug}"><b>${esc(w.title)}</b></a><span>${esc(w.desc)}</span></li>`).join("")}</ol>
+<section class="cta"><h2>Und jetzt du</h2><p>Gib deine Branche ein – Maschinenbau, Arztpraxis, Online-Shop – und arbeite deine Checkliste Schritt für Schritt ab.</p><p><a class="btn" href="/checkliste/">DSGVO-Checkliste erstellen</a></p></section></div>`,
+  schema: [crumbs([["Start", "/"], ["DSGVO verstehen", "/wissen/"]]), { "@context": "https://schema.org", "@type": "Course", name: "DSGVO verstehen – Datenschutz im Zeitalter der KI", description: "Kostenloser Grundkurs zur DSGVO in elf Kapiteln, mit Checkliste zum Abschluss.", inLanguage: "de", isAccessibleForFree: true, provider: { "@type": "Organization", name: "DSGVO-Schnellcheck", url: SITE + "/" }, hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: "PT1H" }, offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", category: "Free" } }] }));
+
+// ---------- DSGVO-Checklisten-Generator ----------
+mkdirSync(OUT + "/checkliste", { recursive: true });
+const ckData = `<script type="application/json" id="ck-data">${JSON.stringify({ modules: MODULES, branches: BRANCHES.map(({ slug, name, kw, modules }) => ({ slug, name, kw, modules })) }).replace(/</g, "\\u003c")}</script>`;
+const ckStatic = (mods) => mods.map((m) => `<section class="ck-mod" id="m-${m.id}"><h2><span class="ck-ic" aria-hidden="true">${esc(m.icon)}</span>${esc(m.title)} <small>0/${m.items.length}</small></h2>${m.intro ? `<p>${esc(m.intro)}</p>` : ""}<ul class="ck-list">${m.items.map((i) => `<li><label><input type="checkbox" disabled><span class="ck-t">${esc(i.t)}</span></label>${i.d || i.law ? `<p class="ck-d">${i.d ? esc(i.d) + " " : ""}${i.law ? `<span class="law">${esc(i.law)}</span>` : ""}</p>` : ""}</li>`).join("")}</ul></section>`).join("");
+const ckForm = (val = "") => `<form class="check ck-form" id="ck-form"><label class="skip" for="ck-q">Branche oder Situation</label><input type="text" id="ck-q" list="ck-branches" placeholder="z. B. Maschinenbau, Arztpraxis, Online-Shop, Website" value="${esc(val)}" autocomplete="off"><button class="btn">Checkliste erstellen</button></form>
+<datalist id="ck-branches">${BRANCHES.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist><p class="ck-result" id="ck-result" aria-live="polite"></p>`;
+const branchGrid = `<ul class="ck-branches">${BRANCHES.map((b) => `<li><a href="/checkliste/${b.slug}" data-pick="${b.slug}">${esc(b.name)}</a></li>`).join("")}</ul>`;
+const ckCount = (mods) => mods.reduce((s, m) => s + m.items.length, 0);
+writeFileSync(OUT + "/checkliste/index.html", page({ path: "/checkliste/", title: "DSGVO-Checkliste erstellen: kostenlos für deine Branche, zum Abhaken", active: "checklist", scripts: ["checklist.js"],
+  desc: `Branche eingeben, DSGVO-Checkliste erhalten: ${BRANCHES.length} Branchen von Maschinenbau bis Arztpraxis, ${ckCount(MODULES)} konkrete Aufgaben mit Gesetzesangabe. Fortschritt speichern, drucken, teilen.`,
+  body: `<p class="crumbs"><a href="/">Start</a> / DSGVO-Checkliste</p><div class="article ck-page" id="ck" data-branch="">
+<p class="pill"><span class="dot" aria-hidden="true"></span>Generator · ${BRANCHES.length} Branchen · ${ckCount(MODULES)} Aufgaben</p>
+<h1>Deine DSGVO-Checkliste</h1><p class="lede">Gib ein, was du machst – „Maschinenbau“, „Physiotherapie-Praxis“, „Online-Shop“ oder „ich habe eine Website“. Du bekommst sofort eine Checkliste zum Abhaken, mit Gesetzesangabe und Erklärung zu jedem Punkt.</p>
+${ckForm()}<h2 class="ck-or">Oder direkt eine Branche wählen</h2>${branchGrid}
+<div id="ck-out" class="ck-out"></div>
+<p class="muted">Die Grundpflichten gelten für jeden Betrieb. Die weiteren Bereiche kannst du nach dem Erstellen frei an- und abwählen. Lieber erst verstehen? <a href="/wissen/">DSGVO verstehen in 11 Kapiteln</a>.</p></div>${ckData}`,
+  schema: [crumbs([["Start", "/"], ["DSGVO-Checkliste", "/checkliste/"]]), { "@context": "https://schema.org", "@type": "WebApplication", name: "DSGVO-Checklisten-Generator", url: SITE + "/checkliste/", applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "de", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } }] }));
+for (const br of BRANCHES) {
+  const mods = MODULES.filter((m) => m.always || br.modules.includes(m.id));
+  const path = `/checkliste/${br.slug}`;
+  writeFileSync(`${OUT}/checkliste/${br.slug}.html`, page({ path, title: `DSGVO-Checkliste ${br.name}: ${ckCount(mods)} Punkte zum Abhaken (${STAND})`, active: "checklist", scripts: ["checklist.js"],
+    desc: `DSGVO für ${br.name}: ${ckCount(mods)} konkrete Aufgaben in ${mods.length} Bereichen – von ${mods.slice(1, 4).map((m) => m.title).join(", ")} – mit Gesetzesangaben. Kostenlos abhaken, drucken, teilen.`,
+    body: `<p class="crumbs"><a href="/">Start</a> / <a href="/checkliste/">DSGVO-Checkliste</a> / ${esc(br.name)}</p><div class="article ck-page" id="ck" data-branch="${br.slug}">
+<h1>DSGVO-Checkliste: ${esc(br.name)}</h1>
+<p class="lede">${ckCount(mods)} Aufgaben in ${mods.length} Bereichen, zugeschnitten auf ${esc(br.name)}. Hake ab, was erledigt ist – dein Fortschritt bleibt in deinem Browser gespeichert.</p>
+<div id="ck-out" class="ck-out">${ckStatic(mods)}</div>
+<h2>Andere Branche?</h2>${ckForm()}${branchGrid}
+<p class="updated">Stand: ${STAND}. Orientierungshilfe, keine Rechtsberatung.</p></div>${ckData}`,
+    schema: [crumbs([["Start", "/"], ["DSGVO-Checkliste", "/checkliste/"], [br.name, path]]),
+      { "@context": "https://schema.org", "@type": "HowTo", name: `DSGVO umsetzen: ${br.name}`, inLanguage: "de", step: mods.flatMap((m) => m.items).map((i, n) => ({ "@type": "HowToStep", position: n + 1, name: i.t, text: [i.d, i.law].filter(Boolean).join(" ") || i.t })) }] }));
+}
+
 // ---------- Quellen: Gesetze und Urteile ----------
 {
   const gl = (slugs) => slugs.map((sl) => GUIDES.find((g) => g.slug === sl)).filter(Boolean).map((g) => `<a href="/ratgeber/${g.slug}">${esc(g.title)}</a>`).join(" · ");
@@ -169,7 +225,7 @@ if (!filled) console.warn("⚠  src/config.json → operator ist leer: Impressum
 writeFileSync(`${OUT}/404.html`, page({ path: "/404", title: "Seite nicht gefunden", desc: "Diese Seite gibt es nicht.", noindex: true, body: `<h1>Diese Seite gibt es nicht</h1><p>Vielleicht hilft die Startseite weiter – oder prüf direkt deine Website:</p>${cta("Website prüfen")}` }));
 
 // ---------- Sitemap & robots ----------
-const urls = ["/", ...(study ? ["/studie/"] : []), "/quellen/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
+const urls = ["/", "/checkliste/", ...BRANCHES.map((x) => `/checkliste/${x.slug}`), "/wissen/", ...WISSEN.map((w) => `/wissen/${w.slug}`), ...(study ? ["/studie/"] : []), "/quellen/", "/ratgeber/", "/dienste/", ...GUIDES.map((g) => `/ratgeber/${g.slug}`), ...SERVICES.map((s) => `/dienste/${s.id}`)];
 writeFileSync(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("")}</urlset>\n`);
 // llms.txt: kompakte Übersicht für KI-Assistenten (https://llmstxt.org)
 writeFileSync(`${OUT}/llms.txt`, `# DSGVO-Schnellcheck
@@ -181,6 +237,15 @@ ${study ? `
 ${study.key.map((k) => "- " + k).join("\n")}
 - Methodik, Grenzen und Daten (CSV, JSON, CC BY 4.0): ${SITE}/studie/
 ` : ""}
+## DSGVO-Checkliste nach Branche
+
+- [Checklisten-Generator](${SITE}/checkliste/): Branche eingeben, Checkliste zum Abhaken erhalten.
+${BRANCHES.map((x) => `- [DSGVO-Checkliste ${x.name}](${SITE}/checkliste/${x.slug})`).join("\n")}
+
+## DSGVO verstehen (Grundkurs)
+
+${WISSEN.map((w) => `- [${w.title}](${SITE}/wissen/${w.slug}): ${w.desc}`).join("\n")}
+
 ## Rechtsgrundlagen
 
 - [Gesetze und Urteile hinter dem Check](${SITE}/quellen/): ${LAWS.map((l) => l.name).join(", ")}; ${RULINGS.map((r) => `${r.court} ${r.az}`).join(", ")}

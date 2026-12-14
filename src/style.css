@@ -389,3 +389,70 @@ table.cmp caption { text-align: left; color: var(--ink-2); padding-bottom: .5rem
 
 .src h3 small { display: block; font-family: inherit; font-weight: 400; font-size: .85rem; color: var(--ink-2); margin-top: .2rem; }
 .src { padding: .2rem 0 .6rem; border-bottom: 1px solid var(--rule-2); }
+
+/* ---------- Wissen ---------- */
+.merksatz { margin: 2rem 0; padding: 1rem 1.2rem; border-left: 3px solid var(--blue); background: var(--blue-bg); border-radius: 0 12px 12px 0; }
+.timeline { list-style: none; padding: 0; border-left: 2px solid var(--rule); margin-left: .4rem; }
+.timeline li { position: relative; padding: .35rem 0 .35rem 1.2rem; }
+.timeline li::before { content: ""; position: absolute; left: -.42rem; top: .85rem; width: .7rem; height: .7rem; border-radius: 50%; background: var(--paper); border: 2px solid var(--blue); }
+.timeline b { color: var(--blue); margin-right: .3rem; }
+.wissen-stats { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.wissen-stats .stat b { font-size: clamp(1.8rem, 3.5vw, 2.4rem); }
+.procon { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.procon > div { padding: .2rem 1.2rem; background: var(--glass); border: 1px solid var(--rule); border-radius: 16px; }
+.pager { display: flex; justify-content: space-between; gap: 1rem; margin: 2.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+.wissen-list { padding-left: 1.4rem; }
+.wissen-list li { margin: .9rem 0; }
+.wissen-list span { display: block; color: var(--ink-2); font-size: .93rem; }
+.sources { font-size: .92rem; }
+
+/* ---------- Checkliste ---------- */
+.ck-form { margin: 1.4rem 0 .4rem; }
+.ck-result { min-height: 1.5em; color: var(--ink-2); }
+.ck-result b { color: var(--ink); }
+.ck-or { font-size: 1.1rem; margin-top: 1.6rem; }
+.ck-branches { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.ck-branches a { display: inline-block; padding: .45rem .85rem; border-radius: 999px; background: var(--glass); border: 1px solid var(--rule); color: var(--ink); text-decoration: none; font-size: .92rem; transition: border-color .2s, box-shadow .2s; }
+.ck-branches a:hover, .ck-branches a:focus-visible { border-color: rgba(108, 212, 255, .6); box-shadow: 0 0 18px -6px var(--blue); }
+.ck-out { scroll-margin-top: 90px; margin-top: 2rem; }
+.ck-head { position: sticky; top: 70px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem; padding: .9rem 1.1rem; background: rgba(11, 16, 36, .92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--rule); border-radius: 16px; }
+.ck-prog { flex: 1 1 16rem; display: grid; grid-template-columns: auto 1fr; gap: .1rem .8rem; align-items: baseline; }
+.ck-prog b { font-size: 1.6rem; background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--blue); }
+.ck-prog span { color: var(--ink-2); font-size: .9rem; }
+.ck-prog .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--rule-2); overflow: hidden; }
+.ck-prog .bar i { display: block; height: 100%; background: var(--grad); transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.ck-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ck-tools .btn { padding: .45rem .8rem; font-size: .85rem; }
+.ck-switch { font-size: .9rem; color: var(--ink-2); display: inline-flex; gap: .4rem; align-items: center; margin-right: .4rem; }
+.ck-chips { border: 0; padding: 0; margin: 1.2rem 0 0; display: flex; flex-wrap: wrap; gap: .45rem; }
+.ck-chips legend { color: var(--ink-2); font-size: .9rem; margin-bottom: .5rem; padding: 0; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span { display: inline-block; padding: .38rem .75rem; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); font-size: .88rem; cursor: pointer; transition: all .2s; }
+.chip input:checked + span { color: var(--ink); background: var(--blue-bg); border-color: rgba(108, 212, 255, .55); }
+.chip input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ck-mod { margin: 2rem 0; padding: 1.2rem 1.3rem .6rem; background: var(--glass); border: 1px solid var(--rule); border-radius: 18px; }
+.ck-mod.complete { border-color: rgba(77, 255, 176, .45); box-shadow: 0 0 40px -22px var(--green); }
+.ck-mod h2 { margin: 0 0 .4rem; font-size: 1.25rem; display: flex; align-items: center; gap: .6rem; }
+.ck-mod h2 small { margin-left: auto; font-size: .85rem; color: var(--ink-2); font-weight: 400; font-variant-numeric: tabular-nums; }
+.ck-ic { color: var(--blue); }
+.ck-list { list-style: none; padding: 0; margin: .6rem 0; }
+.ck-list li { padding: .7rem 0; border-top: 1px solid var(--rule-2); }
+.ck-list label { display: flex; gap: .75rem; align-items: flex-start; cursor: pointer; font-weight: 600; }
+.ck-list input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .15rem; accent-color: var(--green); cursor: pointer; }
+.ck-list li.done .ck-t { color: var(--ink-2); text-decoration: line-through; text-decoration-color: rgba(77, 255, 176, .6); }
+.ck-d { margin: .3rem 0 0 2rem; color: var(--ink-2); font-size: .92rem; }
+.law { display: inline-block; font-size: .78rem; padding: .05rem .45rem; border-radius: 6px; background: var(--rule-2); color: var(--ink); white-space: nowrap; }
+.home-ck { margin: 0 0 2.5rem; padding: 1.4rem 1.6rem; background: var(--glass); border: 1px solid rgba(108, 212, 255, .3); border-radius: 20px; }
+.home-ck h2 { margin-top: 0; }
+@media print {
+  .ck-head { position: static; } .ck-tools, .ck-chips, .ck-form, .ck-branches, .ck-or, header.top, footer.foot, .crumbs { display: none !important; }
+  .ck-mod { break-inside: avoid; }
+}
+/* Mobil: Menü einzeilig wischbar statt zweizeilig, Fortschritt nicht kleben lassen */
+@media (max-width: 48rem) {
+  .top .in { gap: .5rem; padding-block: .6rem; }
+  .top nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .top nav::-webkit-scrollbar { display: none; }
+  .top nav a { white-space: nowrap; padding: .35rem .7rem; font-size: .9rem; }
+  .ck-head { position: static; }
+}
