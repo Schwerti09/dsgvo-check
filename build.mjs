@@ -6,7 +6,7 @@ import { snippetsFor, gateSnippets } from "./lib/fixes.mjs";
 import { studyPage, studyCsv } from "./study/page.mjs";
 import { LAWS, RULINGS } from "./lib/sources.mjs";
 import { WISSEN } from "./lib/wissen.mjs";
-import { MODULES, BRANCHES } from "./lib/checklist.mjs";
+import { MODULES, BRANCHES, EFFORT_MIN } from "./lib/checklist.mjs";
 
 const SITE = (process.env.SITE_URL || process.env.URL || "http://localhost:8888").replace(/\/$/, "");
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
@@ -132,7 +132,13 @@ writeFileSync(OUT + "/wissen/index.html", page({ path: "/wissen/", title: "DSGVO
 // ---------- DSGVO-Checklisten-Generator ----------
 mkdirSync(OUT + "/checkliste", { recursive: true });
 const ckData = `<script type="application/json" id="ck-data">${JSON.stringify({ modules: MODULES, branches: BRANCHES.map(({ slug, name, kw, modules }) => ({ slug, name, kw, modules })) }).replace(/</g, "\\u003c")}</script>`;
-const ckStatic = (mods) => mods.map((m) => `<section class="ck-mod" id="m-${m.id}"><h2><span class="ck-ic" aria-hidden="true">${esc(m.icon)}</span>${esc(m.title)} <small>0/${m.items.length}</small></h2>${m.intro ? `<p>${esc(m.intro)}</p>` : ""}<ul class="ck-list">${m.items.map((i) => `<li><label><input type="checkbox" disabled><span class="ck-t">${esc(i.t)}</span></label>${i.d || i.law ? `<p class="ck-d">${i.d ? esc(i.d) + " " : ""}${i.law ? `<span class="law">${esc(i.law)}</span>` : ""}</p>` : ""}</li>`).join("")}</ul></section>`).join("");
+const PRIO_L = { 1: "Sofort", 2: "Wichtig", 3: "Später" };
+const ckItem = (i) => `<li class="ck-item"><label><input type="checkbox" disabled><span class="ck-t">${esc(i.t)}</span></label><span class="ck-tags"><span class="prio p${i.p}">${PRIO_L[i.p]}</span><span class="eff">⏱ ${esc(i.e)}</span></span>${i.d || i.law ? `<details class="ck-how"><summary>Wie geht das?</summary><p>${i.d ? esc(i.d) + " " : ""}${i.law ? `<span class="law">${esc(i.law)}</span>` : ""}</p></details>` : ""}</li>`;
+const ckStatic = (mods) => {
+  const next = mods.flatMap((m) => m.items).sort((a, b) => a.p - b.p || EFFORT_MIN[a.e] - EFFORT_MIN[b.e]).slice(0, 3);
+  return `<section class="ck-next"><h2>Deine nächsten 3 Schritte</h2><ol class="ck-list">${next.map(ckItem).join("")}</ol></section>
+<div class="ck-allhead"><h2>Alle Themen</h2></div>${mods.map((m) => `<details class="ck-mod" id="m-${m.id}"><summary><span class="ck-ic" aria-hidden="true">${esc(m.icon)}</span><span class="ck-mt">${esc(m.title)}</span><small>${m.items.length} Aufgaben</small></summary>${m.intro ? `<p class="ck-intro">${esc(m.intro)}</p>` : ""}<ul class="ck-list">${[...m.items].sort((a, b) => a.p - b.p).map(ckItem).join("")}</ul></details>`).join("")}`;
+};
 const ckForm = (val = "") => `<form class="check ck-form" id="ck-form"><label class="skip" for="ck-q">Branche oder Situation</label><input type="text" id="ck-q" list="ck-branches" placeholder="z. B. Maschinenbau, Arztpraxis, Online-Shop, Website" value="${esc(val)}" autocomplete="off"><button class="btn">Checkliste erstellen</button></form>
 <datalist id="ck-branches">${BRANCHES.map((b) => `<option value="${esc(b.name)}">`).join("")}</datalist><p class="ck-result" id="ck-result" aria-live="polite"></p>`;
 const branchGrid = `<ul class="ck-branches">${BRANCHES.map((b) => `<li><a href="/checkliste/${b.slug}" data-pick="${b.slug}">${esc(b.name)}</a></li>`).join("")}</ul>`;
@@ -144,7 +150,7 @@ writeFileSync(OUT + "/checkliste/index.html", page({ path: "/checkliste/", title
 <h1>Deine DSGVO-Checkliste</h1><p class="lede">Gib ein, was du machst – „Maschinenbau“, „Physiotherapie-Praxis“, „Online-Shop“ oder „ich habe eine Website“. Du bekommst sofort eine Checkliste zum Abhaken, mit Gesetzesangabe und Erklärung zu jedem Punkt.</p>
 ${ckForm()}<h2 class="ck-or">Oder direkt eine Branche wählen</h2>${branchGrid}
 <div id="ck-out" class="ck-out"></div>
-<p class="muted">Die Grundpflichten gelten für jeden Betrieb. Die weiteren Bereiche kannst du nach dem Erstellen frei an- und abwählen. Lieber erst verstehen? <a href="/wissen/">DSGVO verstehen in 11 Kapiteln</a>.</p></div>${ckData}`,
+<p class="muted">Die Grundpflichten gelten für jeden Betrieb. Danach siehst du zuerst deine nächsten 3 Schritte – alle weiteren Themen sind ordentlich zugeklappt. Lieber erst verstehen? <a href="/wissen/">DSGVO verstehen in 11 Kapiteln</a>.</p></div>${ckData}`,
   schema: [crumbs([["Start", "/"], ["DSGVO-Checkliste", "/checkliste/"]]), { "@context": "https://schema.org", "@type": "WebApplication", name: "DSGVO-Checklisten-Generator", url: SITE + "/checkliste/", applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "de", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } }] }));
 for (const br of BRANCHES) {
   const mods = MODULES.filter((m) => m.always || br.modules.includes(m.id));
@@ -153,7 +159,7 @@ for (const br of BRANCHES) {
     desc: `DSGVO für ${br.name}: ${ckCount(mods)} konkrete Aufgaben in ${mods.length} Bereichen – von ${mods.slice(1, 4).map((m) => m.title).join(", ")} – mit Gesetzesangaben. Kostenlos abhaken, drucken, teilen.`,
     body: `<p class="crumbs"><a href="/">Start</a> / <a href="/checkliste/">DSGVO-Checkliste</a> / ${esc(br.name)}</p><div class="article ck-page" id="ck" data-branch="${br.slug}">
 <h1>DSGVO-Checkliste: ${esc(br.name)}</h1>
-<p class="lede">${ckCount(mods)} Aufgaben in ${mods.length} Bereichen, zugeschnitten auf ${esc(br.name)}. Hake ab, was erledigt ist – dein Fortschritt bleibt in deinem Browser gespeichert.</p>
+<p class="lede">${ckCount(mods)} Aufgaben in ${mods.length} Bereichen, zugeschnitten auf ${esc(br.name)}. Starte mit den 3 dringendsten Schritten, hake ab, was erledigt ist – dein Fortschritt bleibt in deinem Browser gespeichert.</p>
 <div id="ck-out" class="ck-out">${ckStatic(mods)}</div>
 <h2>Andere Branche?</h2>${ckForm()}${branchGrid}
 <p class="updated">Stand: ${STAND}. Orientierungshilfe, keine Rechtsberatung.</p></div>${ckData}`,
